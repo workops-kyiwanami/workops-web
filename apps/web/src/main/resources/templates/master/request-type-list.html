@@ -5,6 +5,7 @@
 <header th:replace="~{layout :: header}"></header>
 
 <main class="container-fluid px-4 py-4">
+    <div th:if="${_csrf != null}" class="d-none" th:data-csrf-name="${_csrf.parameterName}" th:data-csrf-token="${_csrf.token}"></div>
     <section class="workops-page-title mb-4">
         <p class="text-secondary mb-1">Master Management</p>
         <h1 class="h3 mb-2">申請種別一覧</h1>
