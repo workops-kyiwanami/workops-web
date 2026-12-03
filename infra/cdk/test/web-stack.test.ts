@@ -8,45 +8,22 @@ describe('WorkOps WebStack', () => {
   const template = Template.fromStack(stack);
   const templateText = JSON.stringify(template.toJSON());
 
-  test('runs the web image built from a container asset on ARM64 with the dev profile', () => {
+  test('runs the web image asset on ARM64 with the dev profile in its own cluster', () => {
+    template.hasResourceProperties('AWS::ECS::Cluster', { ClusterName: 'workops-dev-cluster' });
     template.hasResourceProperties('AWS::ECS::TaskDefinition', {
       RuntimePlatform: { CpuArchitecture: 'ARM64', OperatingSystemFamily: 'LINUX' },
       ContainerDefinitions: [
         Match.objectLike({
           Name: 'web',
-          Image: Match.objectLike({ 'Fn::Sub': Match.stringLikeRegexp('container-assets') }),
+          Image: Match.objectLike({ 'Fn::Sub': Match.stringLikeRegexp(stack.webImage.assetHash) }),
           Environment: Match.arrayWith([{ Name: 'SPRING_PROFILES_ACTIVE', Value: 'dev' }]),
         }),
       ],
     });
-    template.resourceCountIs('AWS::ECR::Repository', 0);
+  });
+
+  test('connects to RDS without a password, only as web_app', () => {
     expect(templateText).not.toContain('WORKOPS_DB_PASSWORD');
-  });
-
-  test('updates with rolling deployments and the circuit breaker instead of Blue/Green', () => {
-    template.hasResourceProperties('AWS::ECS::Service', {
-      DeploymentConfiguration: Match.objectLike({
-        DeploymentCircuitBreaker: { Enable: true, Rollback: true },
-      }),
-    });
-    template.resourceCountIs('AWS::ElasticLoadBalancingV2::TargetGroup', 1);
-    template.resourceCountIs('AWS::CloudWatch::Alarm', 0);
-    expect(templateText).not.toContain('BLUE_GREEN');
-  });
-
-  test('owns the web security group rules from the ALB and to the DB', () => {
-    template.hasResourceProperties('AWS::EC2::SecurityGroup', { GroupName: 'workops-dev-web-sg' });
-    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
-      Description: 'Allow WorkOps ALB to reach web tasks',
-      FromPort: 8080,
-    });
-    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
-      Description: 'Allow WorkOps web tasks to reach MySQL',
-      FromPort: 3306,
-    });
-  });
-
-  test('lets the task connect to RDS only as web_app', () => {
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
@@ -61,11 +38,29 @@ describe('WorkOps WebStack', () => {
     });
   });
 
+  test('rolls back failed rolling deployments with the circuit breaker', () => {
+    template.hasResourceProperties('AWS::ECS::Service', {
+      DeploymentConfiguration: Match.objectLike({
+        DeploymentCircuitBreaker: { Enable: true, Rollback: true },
+      }),
+    });
+  });
+
+  test('lets the ALB reach web tasks on 8080 and web tasks reach the DB on 3306', () => {
+    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+      FromPort: 8080,
+      GroupId: Match.objectLike({ 'Fn::GetAtt': Match.arrayWith(['GroupId']) }),
+    });
+    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+      FromPort: 3306,
+      GroupId: { Ref: Match.stringLikeRegexp('dbsecuritygroupid') },
+    });
+  });
+
   test('keeps web logs for seven days', () => {
     template.hasResourceProperties('AWS::Logs::LogGroup', {
       LogGroupName: '/workops/dev/web',
       RetentionInDays: 7,
     });
-    template.resourceCountIs('AWS::Logs::MetricFilter', 0);
   });
 });

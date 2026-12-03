@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { ArnFormat, Duration, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
 import { CfnSecurityGroupIngress, Port, SecurityGroup } from 'aws-cdk-lib/aws-ec2';
-import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
+import { DockerImageAsset, Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import {
   Cluster,
   ContainerImage,
@@ -31,6 +31,8 @@ const DB_APP_USER = 'web_app';
 
 export class WebStack extends Stack {
   public readonly service: FargateService;
+  // The pipeline scans this exact image with Trivy before deploying the stack.
+  public readonly webImage: DockerImageAsset;
 
   constructor(scope: Construct, id: string, props: StackProps) {
     const stage = readStage(scope);
@@ -61,7 +63,7 @@ export class WebStack extends Stack {
       'Allow WorkOps ALB to reach web tasks',
     );
     new CfnSecurityGroupIngress(this, 'DbIngressFromWeb', {
-      groupId: contractValue(this, 'foundation/security-groups/db-sg-id'),
+      groupId: contractValue(this, 'db/security-group-id'),
       ipProtocol: 'tcp',
       sourceSecurityGroupId: webSecurityGroup.securityGroupId,
       fromPort: 3306,
@@ -75,6 +77,10 @@ export class WebStack extends Stack {
       retention: RetentionDays.ONE_WEEK,
     });
 
+    this.webImage = new DockerImageAsset(this, 'WebImage', {
+      directory: WEB_APP_DIRECTORY,
+      platform: Platform.LINUX_ARM64,
+    });
     const taskDefinition = new FargateTaskDefinition(this, 'WebTaskDefinition', {
       family: `workops-${stage}-web`,
       cpu: 512,
@@ -115,9 +121,7 @@ export class WebStack extends Stack {
 
     taskDefinition.addContainer('WebContainer', {
       containerName: 'web',
-      image: ContainerImage.fromAsset(WEB_APP_DIRECTORY, {
-        platform: Platform.LINUX_ARM64,
-      }),
+      image: ContainerImage.fromDockerImageAsset(this.webImage),
       environment: {
         AWS_REGION: Stack.of(this).region,
         SPRING_PROFILES_ACTIVE: 'dev',
@@ -149,16 +153,13 @@ export class WebStack extends Stack {
       protocol: ApplicationProtocol.HTTP,
       port: 8080,
       targetGroupName: `workops-${stage}-web-tg`,
+      deregistrationDelay: Duration.seconds(30),
       healthCheck: {
         path: '/actuator/health',
-        healthyHttpCodes: '200',
-        interval: Duration.seconds(30),
-        timeout: Duration.seconds(5),
         healthyThresholdCount: 2,
         unhealthyThresholdCount: 3,
       },
     });
-    targetGroup.setAttribute('deregistration_delay.timeout_seconds', '30');
     const listenerRule = new ApplicationListenerRule(this, 'WebListenerRule', {
       listener: ApplicationListener.fromApplicationListenerAttributes(this, 'WebHttpListener', {
         defaultPort: 80,
@@ -172,9 +173,8 @@ export class WebStack extends Stack {
 
     // Rolling updates roll back automatically through the deployment circuit breaker.
     this.service = new FargateService(this, 'WebService', {
-      cluster: Cluster.fromClusterAttributes(this, 'EcsCluster', {
-        clusterArn: contractValue(this, 'foundation/ecs/cluster-arn'),
-        clusterName: contractValue(this, 'foundation/ecs/cluster-name'),
+      cluster: new Cluster(this, 'EcsCluster', {
+        clusterName: `workops-${stage}-cluster`,
         vpc: network.vpc,
       }),
       serviceName: `workops-${stage}-web`,

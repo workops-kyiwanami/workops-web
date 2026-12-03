@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** Testcontainers MySQL上でroot SQL適用済みDBとMyBatis Mapperを検証する統合テスト基盤。 */
+/** Testcontainers MySQL上でworkops-dbのSQL適用済みDBとMyBatis Mapperを検証する統合テスト基盤。 */
 @SpringBootTest
 @ActiveProfiles("local")
 @Transactional
@@ -89,8 +89,14 @@ abstract class MapperIntegrationTestBase {
     addSqlFiles(scripts, dbRoot.resolve("migration"));
     addSqlFiles(scripts, dbRoot.resolve("seed").resolve("common"));
     addSqlFiles(scripts, dbRoot.resolve("seed").resolve("local"));
-    scripts.sort(Comparator.comparing((path) -> path.getFileName().toString()));
+    scripts.sort(Comparator.comparingInt(MapperIntegrationTestBase::flywayVersion));
     return scripts;
+  }
+
+  // Flyway orders scripts by the numeric version in V<version>__<description>.sql.
+  private static int flywayVersion(Path script) {
+    String fileName = script.getFileName().toString();
+    return Integer.parseInt(fileName.substring(1, fileName.indexOf("__")));
   }
 
   private void addSqlFiles(List<Path> scripts, Path directory) throws IOException {

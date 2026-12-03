@@ -12,7 +12,7 @@ AWS構成と設計理由、開発中に発生した問題への対応を、実�
 |---|---|
 | 認証・認可 | [SecurityConfig](../apps/web/src/main/java/com/example/workops/common/security/SecurityConfig.java) |
 | 申請の状態遷移 | [申請Service](../apps/web/src/main/java/com/example/workops/request/service) |
-| 会社境界とSQL | [申請Mapper](../apps/web/src/main/resources/mapper/request/RequestMapper.xml)、[DB定義](database-schema.md)、[DBスキーマ](../db/migration/V1__create_mvp_schema.sql) |
+| 会社境界とSQL | [申請Mapper](../apps/web/src/main/resources/mapper/request/RequestMapper.xml)、[DB定義](https://github.com/workops-kyiwanami/workops-db/blob/dev/docs/database-schema.md)、[DBスキーマ](../db/migration/V1__create_mvp_schema.sql) |
 | DB初期化 | [Flyway設定](../db/pom.xml)、[migration](../db/migration)、[共通seed](../db/seed/common)、[local seed](../db/seed/local)、[dev seed](../db/seed/dev) |
 | CI/CD | [PipelineStack](../infra/cdk/lib/pipeline/pipeline-stack.ts)、[build steps](../infra/cdk/lib/pipeline/pipeline-build-steps.ts) |
 | AWS構成 | [CDK lib](../infra/cdk/lib)、[deploy stages](../infra/cdk/lib/pipeline/pipeline-deploy-stages.ts) |

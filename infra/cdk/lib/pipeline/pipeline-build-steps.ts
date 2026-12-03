@@ -17,10 +17,11 @@ export function gitleaksCommand(): string {
   return `docker run --rm -v "$CODEBUILD_SRC_DIR:/repo" ${GITLEAKS_IMAGE} dir /repo --redact --no-banner`;
 }
 
-// Trivy stops the pipeline on HIGH or CRITICAL vulnerabilities in the web image.
+// Trivy scans the image that the Assets stage pushed, so the scanned image is the one that gets deployed.
 export function trivyCommands(): string[] {
   return [
-    'docker build --tag workops-web:scan apps/web',
-    `docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ${TRIVY_IMAGE} image --exit-code 1 --severity HIGH,CRITICAL --no-progress workops-web:scan`,
+    'aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE_URI%%/*}"',
+    'docker pull "$IMAGE_URI"',
+    `docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ${TRIVY_IMAGE} image --exit-code 1 --severity HIGH,CRITICAL --no-progress "$IMAGE_URI"`,
   ];
 }

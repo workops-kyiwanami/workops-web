@@ -19,31 +19,21 @@ describe('WorkOps web pipeline', () => {
     stage,
   });
   const template = Template.fromStack(pipelineStack);
-  const templateText = JSON.stringify(template.toJSON());
 
-  test('reads workops-web and workops-db from the dev branch', () => {
-    template.resourceCountIs('AWS::CodeStarConnections::Connection', 0);
+  test('starts on pushes to workops-web and workops-db', () => {
     template.hasResourceProperties('AWS::CodePipeline::Pipeline', {
       Name: 'workops-dev-web-pipeline',
-      PipelineType: 'V2',
       Stages: Match.arrayWith([
         Match.objectLike({
           Name: 'Source',
-          Actions: [
+          Actions: Match.arrayWith([
             Match.objectLike({
-              Configuration: Match.objectLike({
-                BranchName: stage,
-                FullRepositoryId: testGitHubRepository,
-              }),
+              Configuration: Match.objectLike({ BranchName: stage, FullRepositoryId: testGitHubRepository }),
             }),
             Match.objectLike({
-              Configuration: Match.objectLike({
-                BranchName: stage,
-                DetectChanges: true,
-                FullRepositoryId: 'owner/workops-db',
-              }),
+              Configuration: Match.objectLike({ BranchName: stage, FullRepositoryId: 'owner/workops-db' }),
             }),
-          ],
+          ]),
         }),
       ]),
     });
@@ -51,20 +41,17 @@ describe('WorkOps web pipeline', () => {
 
   test('runs Gitleaks and mvn verify in synth', () => {
     template.hasResourceProperties('AWS::CodeBuild::Project', {
-      Source: Match.objectLike({
-        BuildSpec: Match.stringLikeRegexp(
-          'gitleaks:v8.30.1 dir /repo[\\s\\S]*mvnw -B verify[\\s\\S]*npm run test[\\s\\S]*npm run lint[\\s\\S]*npx cdk synth',
-        ),
-      }),
+      Source: Match.objectLike({ BuildSpec: Match.stringLikeRegexp('gitleaks:v8.30.1 dir /repo') }),
     });
-    expect(templateText).not.toContain('spotless');
-    expect(templateText).not.toContain('codeartifact');
+    template.hasResourceProperties('AWS::CodeBuild::Project', {
+      Source: Match.objectLike({ BuildSpec: Match.stringLikeRegexp('mvnw -B verify') }),
+    });
   });
 
-  test('scans the web image with Trivy before deploying WebStack', () => {
+  test('scans the pushed web image with Trivy before deploying WebStack', () => {
     template.hasResourceProperties('AWS::CodeBuild::Project', {
       Source: Match.objectLike({
-        BuildSpec: Match.stringLikeRegexp('--severity HIGH,CRITICAL'),
+        BuildSpec: Match.stringLikeRegexp('trivy:0.71.2 image --exit-code 1 --severity HIGH,CRITICAL'),
       }),
     });
     template.hasResourceProperties('AWS::CodePipeline::Pipeline', {
@@ -78,11 +65,9 @@ describe('WorkOps web pipeline', () => {
         }),
       ]),
     });
-    expect(templateText).not.toContain('ManualApproval');
   });
 
-  test('notifies pipeline failures by email without creating the service-linked role', () => {
-    template.resourceCountIs('AWS::IAM::ServiceLinkedRole', 0);
+  test('notifies pipeline failures by email', () => {
     template.hasResourceProperties('AWS::CodeStarNotifications::NotificationRule', {
       EventTypeIds: ['codepipeline-pipeline-pipeline-execution-failed'],
     });

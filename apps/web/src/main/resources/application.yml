@@ -23,7 +23,7 @@ mybatis:
     map-underscore-to-camel-case: true
 
 management:
-  # P2-3 uses Actuator only for ALB / ECS health checks.
+  # Actuator is used only for ALB / ECS health checks.
   endpoints:
     web:
       exposure:
