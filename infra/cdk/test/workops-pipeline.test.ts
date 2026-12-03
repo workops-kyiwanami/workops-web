@@ -69,6 +69,7 @@ describe('WorkOps web pipeline', () => {
 
   test('notifies pipeline failures by email', () => {
     template.hasResourceProperties('AWS::CodeStarNotifications::NotificationRule', {
+      Name: 'workops-dev-web-pipeline-failed',
       EventTypeIds: ['codepipeline-pipeline-pipeline-execution-failed'],
     });
   });
