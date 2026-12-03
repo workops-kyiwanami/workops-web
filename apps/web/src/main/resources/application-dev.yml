@@ -2,8 +2,8 @@ spring:
   config:
     activate:
       on-profile: dev
+  # The AWS JDBC wrapper's iam plugin replaces the password with an IAM DB authentication token.
   datasource:
-    url: ${WORKOPS_DB_URL}
-    username: ${WORKOPS_DB_USERNAME}
-    password: ${WORKOPS_DB_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:aws-wrapper:mysql://${WORKOPS_DB_ENDPOINT_ADDRESS}:${WORKOPS_DB_PORT}/${WORKOPS_DB_NAME}?wrapperPlugins=iam&sslMode=REQUIRED&serverTimezone=Asia/Tokyo
+    username: web_app
+    driver-class-name: software.amazon.jdbc.Driver

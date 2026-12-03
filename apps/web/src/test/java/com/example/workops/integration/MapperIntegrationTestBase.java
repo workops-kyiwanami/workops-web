@@ -83,7 +83,8 @@ abstract class MapperIntegrationTestBase {
   }
 
   private List<Path> sqlScripts() throws IOException {
-    Path dbRoot = Path.of("..", "..", "db").toAbsolutePath().normalize();
+    // workops-db is cloned next to workops-web, locally and in the pipeline.
+    Path dbRoot = Path.of("..", "..", "..", "workops-db", "db").toAbsolutePath().normalize();
     List<Path> scripts = new ArrayList<>();
     addSqlFiles(scripts, dbRoot.resolve("migration"));
     addSqlFiles(scripts, dbRoot.resolve("seed").resolve("common"));

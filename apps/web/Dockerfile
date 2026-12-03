@@ -13,10 +13,8 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 COPY src/ src/
 
-RUN --mount=type=secret,id=maven_settings,target=/tmp/maven-settings.xml,required=true \
-    --mount=type=secret,id=codeartifact_token,target=/tmp/codeartifact-token,required=true \
-    chmod +x ./mvnw \
-    && CODEARTIFACT_AUTH_TOKEN="$(cat /tmp/codeartifact-token)" ./mvnw --settings /tmp/maven-settings.xml -DskipTests package
+RUN chmod +x ./mvnw \
+    && ./mvnw -B -DskipTests package
 
 # The runtime stage keeps only the Corretto runtime and the built WorkOps web application jar.
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal
