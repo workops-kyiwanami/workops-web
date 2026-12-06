@@ -11,6 +11,7 @@
 	<groupId>com.example</groupId>
 	<artifactId>workops-web</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
 	<name>workops-web</name>
 	<description/>
 	<url/>
@@ -26,6 +27,12 @@
 		<tag/>
 		<url/>
 	</scm>
+	<modules>
+		<module>core</module>
+		<module>asset</module>
+		<module>request</module>
+		<module>app</module>
+	</modules>
 	<properties>
 		<java.version>25</java.version>
 		<aws.java.sdk.version>2.44.3</aws.java.sdk.version>
@@ -35,6 +42,7 @@
 		<tomcat.version>11.0.26</tomcat.version>
 		<spotbugs.maven.plugin.version>4.10.2.0</spotbugs.maven.plugin.version>
 		<findsecbugs.plugin.version>1.14.0</findsecbugs.plugin.version>
+		<archunit.version>1.4.1</archunit.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -44,6 +52,26 @@
 				<version>${aws.java.sdk.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>com.example</groupId>
+				<artifactId>workops-web-core</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.example</groupId>
+				<artifactId>workops-web-asset</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.example</groupId>
+				<artifactId>workops-web-request</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.tngtech.archunit</groupId>
+				<artifactId>archunit-junit5</artifactId>
+				<version>${archunit.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
@@ -141,16 +169,12 @@
 	<build>
 		<plugins>
 			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-			</plugin>
-			<plugin>
 				<groupId>com.github.spotbugs</groupId>
 				<artifactId>spotbugs-maven-plugin</artifactId>
 				<version>${spotbugs.maven.plugin.version}</version>
 				<configuration>
 					<failOnError>true</failOnError>
-					<excludeFilterFile>${project.basedir}/config/spotbugs-exclude.xml</excludeFilterFile>
+					<excludeFilterFile>${maven.multiModuleProjectDirectory}/config/spotbugs-exclude.xml</excludeFilterFile>
 				</configuration>
 				<executions>
 					<execution>

@@ -54,18 +54,18 @@ Spring Bootを停止し、同じPowerShellセッションで`WORKOPS_LOCAL_COGNI
 
 ```powershell
 $env:WORKOPS_LOCAL_COGNITO_SUB = "00000000-0000-0000-0000-000000000002"
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+.\mvnw.cmd -pl app spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
 | 用途 | cognito_sub | 権限 |
 | --- | --- | --- |
 | PLATFORM管理者確認 | `00000000-0000-0000-0000-000000000000` | PLATFORM_ADMIN |
-| 北浜の閲覧者確認 | `00000000-0000-0000-0000-000000000001` | TENANT_VIEWER |
-| 北浜の編集者確認 | `00000000-0000-0000-0000-000000000002` | TENANT_EDITOR |
-| 北浜の管理者確認 | `00000000-0000-0000-0000-000000000003` | TENANT_MANAGER |
-| 青葉の閲覧者確認 | `00000000-0000-0000-0000-000000000004` | TENANT_VIEWER |
-| 青葉の編集者確認 | `00000000-0000-0000-0000-000000000005` | TENANT_EDITOR |
-| 青葉の管理者確認 | `00000000-0000-0000-0000-000000000006` | TENANT_MANAGER |
+| 北浜の閲覧者確認 | `00000000-0000-0000-0000-000000000001` | REQUEST_VIEWER、ASSET_VIEWER |
+| 北浜の編集者確認 | `00000000-0000-0000-0000-000000000002` | REQUEST_EDITOR、ASSET_EDITOR |
+| 北浜の管理者確認 | `00000000-0000-0000-0000-000000000003` | TENANT_MANAGER、REQUEST_MANAGER、ASSET_MANAGER |
+| 青葉の閲覧者確認 | `00000000-0000-0000-0000-000000000004` | REQUEST_VIEWER、ASSET_VIEWER |
+| 青葉の編集者確認 | `00000000-0000-0000-0000-000000000005` | REQUEST_EDITOR、ASSET_EDITOR |
+| 青葉の管理者確認 | `00000000-0000-0000-0000-000000000006` | TENANT_MANAGER、REQUEST_MANAGER、ASSET_MANAGER |
 
 ## 申請管理
 
@@ -169,7 +169,7 @@ $env:WORKOPS_LOCAL_COGNITO_SUB = "00000000-0000-0000-0000-000000000002"
 1. PLATFORM管理者で起動し、`/admin/users`でPLATFORMユーザーと全会社のTENANTユーザーが表示されることを確認する。
 2. PLATFORM管理者で起動し、PLATFORMユーザーを作成し、詳細にlocal用のFakeが発行した`cognito_sub`と`PLATFORM_ADMIN`権限が表示されることを確認する。
 3. PLATFORM管理者で起動し、任意会社のTENANTユーザーを作成し、詳細にTENANT権限セットが表示されることを確認する。
-4. PLATFORM管理者で起動し、会社作成時に初期TENANT_MANAGERを入力し、作成後にユーザー一覧・詳細で確認する。
+4. PLATFORM管理者で起動し、会社作成時に初期管理者（TENANT_MANAGER・REQUEST_MANAGER・ASSET_MANAGER）を入力し、作成後にユーザー一覧・詳細で確認する。
 5. PLATFORM管理者で起動し、ユーザーの表示名、email、所属部署、権限セットを編集できることを確認する。
 6. 北浜の管理者で起動し、`/users`で自社TENANTユーザーだけが表示されることを確認する。
 7. 北浜の管理者で起動し、自社TENANTユーザーを作成・編集できることを確認する。

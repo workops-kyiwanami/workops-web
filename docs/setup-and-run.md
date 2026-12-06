@@ -11,7 +11,7 @@
 - Apache Maven
 - PowerShell
 
-`apps/web`はMaven Wrapperを使います。`db/`のFlyway実行はMaven Wrapperを置かず、ローカルまたはCodeBuildの`mvn`を使います。
+`apps/web`はMaven Wrapperを使うマルチモジュール構成（core・asset・request・app）です。起動クラスは`app`にあるため、起動前に`install`で各モジュールを組み立てます。`db/`のFlyway実行はMaven Wrapperを置かず、ローカルまたはCodeBuildの`mvn`を使います。
 
 ## ローカルDB起動
 
@@ -95,8 +95,9 @@ mvn -Plocal flyway:info "-Dflyway.url=$env:WORKOPS_DB_URL" "-Dflyway.user=$env:W
 起動前に`db/`のFlyway Maven手順でlocal DBへmigrationとseedを適用してください。
 
 ```powershell
-cd C:\git\workops\apps\web
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+cd C:\git\workops-platform\workops-web\apps\web
+.\mvnw.cmd -DskipTests install
+.\mvnw.cmd -pl app spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
 PowerShellでは`-Dspring-boot.run.profiles=local`を引用符で囲んでください。
@@ -128,19 +129,19 @@ seedには次の疑似ユーザーがあります。
 | cognito_sub | 会社 | ユーザー | 権限 |
 | --- | --- | --- | --- |
 | `00000000-0000-0000-0000-000000000000` | なし | platform-admin | PLATFORM_ADMIN |
-| `00000000-0000-0000-0000-000000000001` | 北浜精密機器株式会社 | kthm-viewer | TENANT_VIEWER |
-| `00000000-0000-0000-0000-000000000002` | 北浜精密機器株式会社 | kthm-editor | TENANT_EDITOR |
-| `00000000-0000-0000-0000-000000000003` | 北浜精密機器株式会社 | kthm-manager | TENANT_MANAGER |
-| `00000000-0000-0000-0000-000000000004` | 青葉ケアサービス株式会社 | aoba-viewer | TENANT_VIEWER |
-| `00000000-0000-0000-0000-000000000005` | 青葉ケアサービス株式会社 | aoba-editor | TENANT_EDITOR |
-| `00000000-0000-0000-0000-000000000006` | 青葉ケアサービス株式会社 | aoba-manager | TENANT_MANAGER |
+| `00000000-0000-0000-0000-000000000001` | 北浜精密機器株式会社 | kthm-viewer | REQUEST_VIEWER、ASSET_VIEWER |
+| `00000000-0000-0000-0000-000000000002` | 北浜精密機器株式会社 | kthm-editor | REQUEST_EDITOR、ASSET_EDITOR |
+| `00000000-0000-0000-0000-000000000003` | 北浜精密機器株式会社 | kthm-manager | TENANT_MANAGER、REQUEST_MANAGER、ASSET_MANAGER |
+| `00000000-0000-0000-0000-000000000004` | 青葉ケアサービス株式会社 | aoba-viewer | REQUEST_VIEWER、ASSET_VIEWER |
+| `00000000-0000-0000-0000-000000000005` | 青葉ケアサービス株式会社 | aoba-editor | REQUEST_EDITOR、ASSET_EDITOR |
+| `00000000-0000-0000-0000-000000000006` | 青葉ケアサービス株式会社 | aoba-manager | TENANT_MANAGER、REQUEST_MANAGER、ASSET_MANAGER |
 
 ユーザーを切り替える場合は、Spring Bootを停止し、同じPowerShellセッションで環境変数を設定してから起動します。
 
 ```powershell
-cd C:\git\workops\apps\web
+cd C:\git\workops-platform\workops-web\apps\web
 $env:WORKOPS_LOCAL_COGNITO_SUB = "00000000-0000-0000-0000-000000000002"
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+.\mvnw.cmd -pl app spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
 業務機能は[主要機能](key-features.md)、操作シナリオは[利用例・デモ](example-or-demo.md)、自動テストの方法と結果は[テスト](testing.md)を参照してください。
@@ -288,12 +289,13 @@ Cognito接続を再確認する場合だけ、ルート`.env.local`に接続値�
 `.env.local`はgit管理しません。
 
 ```powershell
-cd C:\git\workops
+cd C:\git\workops-platform\workops-web
 Copy-Item .env.example .env.local
 notepad .env.local
 
-cd C:\git\workops\apps\web
-.\mvnw.cmd spring-boot:run
+cd C:\git\workops-platform\workops-web\apps\web
+.\mvnw.cmd -DskipTests install
+.\mvnw.cmd -pl app spring-boot:run
 ```
 
 `.env.local`に書く主なキーは次です。

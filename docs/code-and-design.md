@@ -10,13 +10,28 @@ AWS構成と設計理由、開発中に発生した問題への対応を、実�
 
 | 領域 | 対応コード |
 |---|---|
-| 認証・認可 | [SecurityConfig](../apps/web/src/main/java/com/example/workops/common/security/SecurityConfig.java) |
-| 申請の状態遷移 | [申請Service](../apps/web/src/main/java/com/example/workops/request/service) |
-| 会社境界とSQL | [申請Mapper](../apps/web/src/main/resources/mapper/request/RequestMapper.xml)、[DB定義](https://github.com/workops-kyiwanami/workops-db/blob/dev/docs/database-schema.md)、[DBスキーマ](../db/migration/V1__create_mvp_schema.sql) |
+| 認証・認可 | [SecurityConfig](../apps/web/core/src/main/java/com/example/workops/common/security/SecurityConfig.java) |
+| 申請の状態遷移 | [申請Service](../apps/web/request/src/main/java/com/example/workops/request/service) |
+| 会社境界とSQL | [申請Mapper](../apps/web/request/src/main/resources/mapper/request/RequestMapper.xml)、[DB定義](https://github.com/workops-kyiwanami/workops-db/blob/dev/docs/database-schema.md)、[DBスキーマ](../db/migration/V1__create_mvp_schema.sql) |
 | DB初期化 | [Flyway設定](../db/pom.xml)、[migration](../db/migration)、[共通seed](../db/seed/common)、[local seed](../db/seed/local)、[dev seed](../db/seed/dev) |
 | CI/CD | [PipelineStack](../infra/cdk/lib/pipeline/pipeline-stack.ts)、[build steps](../infra/cdk/lib/pipeline/pipeline-build-steps.ts) |
 | AWS構成 | [CDK lib](../infra/cdk/lib)、[deploy stages](../infra/cdk/lib/pipeline/pipeline-deploy-stages.ts) |
-| 自動テスト | [Java tests](../apps/web/src/test/java)、[CDK tests](../infra/cdk/test) |
+| 自動テスト | Java tests（[core](../apps/web/core/src/test/java)、[asset](../apps/web/asset/src/test/java)、[request](../apps/web/request/src/test/java)、[app](../apps/web/app/src/test/java)）、[CDK tests](../infra/cdk/test) |
+
+## モジュール構成
+
+Webアプリは1つのSpring Bootアプリ（ECSサービス1つ）で、Mavenのマルチモジュールに分けています。
+
+| モジュール | 持つもの | 依存してよい先 |
+|---|---|---|
+| core | 会社・部署・ユーザー・権限・認証、トップ画面とメニュー | なし |
+| asset | 資産・資産分類・資産ステータス、他モジュール向けの公開インターフェース（`asset.api`） | core |
+| request | 申請・申請種別・申請ステータス・承認 | core、asset の `asset.api` だけ |
+| app | 起動クラスと設定。3つのモジュールを組み立てる | core、asset、request |
+
+- core が業務モジュールを呼ぶ箇所（会社作成時のマスタ初期値、会社管理の件数）は、core の [TenantBusinessModule](../apps/web/core/src/main/java/com/example/workops/admin/company/spi/TenantBusinessModule.java) を asset と request が実装します。
+- request から asset への依存が `asset.api` に限られることは、[RequestModuleDependencyTests](../apps/web/request/src/test/java/com/example/workops/request/RequestModuleDependencyTests.java) で検査します。
+- テーブルの持ち主は [DB定義](https://github.com/workops-kyiwanami/workops-db/blob/dev/docs/database-schema.md) のテーブル一覧にあります。
 
 ## 構成と設計理由
 
@@ -55,7 +70,7 @@ ControllerとServiceで操作権限を確認し、一覧・詳細・更新SQLに
 この構成では、認証サービスの情報と業務上の権限・会社境界を分けて扱えます。
 ローカルの疑似ユーザーもDBで管理する利用者・権限情報を使うため、Cognitoに接続せずに業務機能を確認できます。
 
-実装は[SecurityConfig](../apps/web/src/main/java/com/example/workops/common/security/SecurityConfig.java)、[申請Mapper](../apps/web/src/main/resources/mapper/request/RequestMapper.xml)、[DBスキーマ](../db/migration/V1__create_mvp_schema.sql)にあります。[認証・業務操作の検証結果](testing.md#実awsでの画面e2e)も掲載しています。
+実装は[SecurityConfig](../apps/web/core/src/main/java/com/example/workops/common/security/SecurityConfig.java)、[申請Mapper](../apps/web/request/src/main/resources/mapper/request/RequestMapper.xml)、[DBスキーマ](../db/migration/V1__create_mvp_schema.sql)にあります。[認証・業務操作の検証結果](testing.md#実awsでの画面e2e)も掲載しています。
 
 ### CI/CDとスタック分割
 

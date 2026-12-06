@@ -18,7 +18,7 @@
   <Match>
     <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
     <Class
-      name="~com\.example\.workops\.(admin\.(company|department|user)\.(service|web)|asset\.(service|web)|master\.(service|web)|request\.(service|web))\..*" />
+      name="~com\.example\.workops\.(admin\.(company|department|user)\.(service|web)|asset\.(service|web)|asset\.category\.(service|web)|request\.(service|web)|request\.type\.(service|web))\..*" />
   </Match>
 
   <!--

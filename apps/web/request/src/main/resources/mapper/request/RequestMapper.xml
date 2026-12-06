@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.workops.request.mapper.RequestMapper">
+    <resultMap id="RequestListItemMap" type="com.example.workops.request.model.RequestListItem">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="requester_name" javaType="java.lang.String"/>
+            <arg column="asset_id" javaType="java.lang.Long"/>
+            <arg column="request_type_value_id" javaType="java.lang.Long"/>
+            <arg column="request_type_code" javaType="java.lang.String"/>
+            <arg column="request_type_name" javaType="java.lang.String"/>
+            <arg column="request_type_value_is_deleted" javaType="java.lang.Boolean"/>
+            <arg column="status_code" javaType="java.lang.String"/>
+            <arg column="status_name" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="submitted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="RequestDetailMap" type="com.example.workops.request.model.RequestDetail">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="requester_user_id" javaType="java.lang.Long"/>
+            <arg column="asset_id" javaType="java.lang.Long"/>
+            <arg column="requester_name" javaType="java.lang.String"/>
+            <arg column="request_type_value_id" javaType="java.lang.Long"/>
+            <arg column="request_type_code" javaType="java.lang.String"/>
+            <arg column="request_type_name" javaType="java.lang.String"/>
+            <arg column="request_type_value_is_deleted" javaType="java.lang.Boolean"/>
+            <arg column="status_code" javaType="java.lang.String"/>
+            <arg column="status_name" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="content" javaType="java.lang.String"/>
+            <arg column="review_comment" javaType="java.lang.String"/>
+            <arg column="submitted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="RequestTypeOptionMap" type="com.example.workops.request.model.RequestTypeOption">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="RequestSelectColumns">
+        r.id AS id,
+        r.requester_user_id AS requester_user_id,
+        r.asset_id AS asset_id,
+        requester.name AS requester_name,
+        r.request_type_value_id AS request_type_value_id,
+        request_type.code AS request_type_code,
+        request_type.name AS request_type_name,
+        request_type.is_deleted AS request_type_value_is_deleted,
+        r.status_code AS status_code,
+        request_status.name AS status_name,
+        r.title AS title,
+        r.content AS content,
+        r.review_comment AS review_comment,
+        r.submitted_at AS submitted_at,
+        r.created_at AS created_at,
+        r.updated_at AS updated_at
+    </sql>
+
+    <select id="findListByCompanyId" resultMap="RequestListItemMap">
+        SELECT
+            r.id AS id,
+            requester.name AS requester_name,
+            r.asset_id AS asset_id,
+            r.request_type_value_id AS request_type_value_id,
+            request_type.code AS request_type_code,
+            request_type.name AS request_type_name,
+            request_type.is_deleted AS request_type_value_is_deleted,
+            r.status_code AS status_code,
+            request_status.name AS status_name,
+            r.title AS title,
+            r.submitted_at AS submitted_at,
+            r.created_at AS created_at,
+            r.updated_at AS updated_at
+        FROM requests r
+        INNER JOIN users requester
+            ON requester.id = r.requester_user_id
+            AND requester.company_id = r.company_id
+            AND requester.is_deleted = FALSE
+        INNER JOIN request_types request_type
+            ON request_type.company_id = r.company_id
+            AND request_type.id = r.request_type_value_id
+        INNER JOIN request_statuses request_status
+            ON request_status.code = r.status_code
+            AND request_status.is_deleted = FALSE
+        WHERE r.company_id = #{companyId}
+        ORDER BY r.created_at DESC, r.id DESC
+    </select>
+
+    <select id="findDetailByIdAndCompanyId" resultMap="RequestDetailMap">
+        SELECT
+            <include refid="RequestSelectColumns"/>
+        FROM requests r
+        INNER JOIN users requester
+            ON requester.id = r.requester_user_id
+            AND requester.company_id = r.company_id
+            AND requester.is_deleted = FALSE
+        INNER JOIN request_types request_type
+            ON request_type.company_id = r.company_id
+            AND request_type.id = r.request_type_value_id
+        INNER JOIN request_statuses request_status
+            ON request_status.code = r.status_code
+            AND request_status.is_deleted = FALSE
+        WHERE r.id = #{id}
+            AND r.company_id = #{companyId}
+    </select>
+
+    <select id="findRequestTypeOptionsByCompanyId" resultMap="RequestTypeOptionMap">
+        SELECT
+            request_type.id AS id,
+            request_type.code AS code,
+            request_type.name AS name
+        FROM request_types request_type
+        WHERE request_type.company_id = #{companyId}
+            AND request_type.is_deleted = FALSE
+        ORDER BY request_type.sort_order ASC, request_type.id ASC
+    </select>
+
+    <select id="existsRequestTypeByIdAndCompanyId" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1
+            FROM request_types request_type
+            WHERE request_type.company_id = #{companyId}
+                AND request_type.is_deleted = FALSE
+                AND request_type.id = #{requestTypeValueId}
+        )
+    </select>
+
+    <insert id="insertDraft">
+        INSERT INTO requests (
+            company_id,
+            requester_user_id,
+            asset_id,
+            request_type_value_id,
+            status_code,
+            title,
+            content,
+            review_comment,
+            submitted_at,
+            created_by,
+            updated_by
+        ) VALUES (
+            #{companyId},
+            #{requesterUserId},
+            #{assetId},
+            #{requestTypeValueId},
+            'DRAFT',
+            #{title},
+            #{content},
+            NULL,
+            NULL,
+            #{createdBy},
+            #{updatedBy}
+        )
+    </insert>
+
+    <select id="countByCompanyId" resultType="long">
+        SELECT COUNT(*)
+        FROM requests
+        WHERE company_id = #{companyId}
+    </select>
+
+    <select id="findLastInsertId" resultType="java.lang.Long">
+        SELECT LAST_INSERT_ID()
+    </select>
+
+    <update id="updateDraftByIdAndCompanyId">
+        UPDATE requests
+        SET asset_id = #{assetId},
+            request_type_value_id = #{requestTypeValueId},
+            title = #{title},
+            content = #{content},
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND requester_user_id = #{requesterUserId}
+            AND status_code = 'DRAFT'
+    </update>
+
+    <update id="submitDraftByIdAndCompanyId">
+        UPDATE requests
+        SET status_code = 'SUBMITTED',
+            submitted_at = #{submittedAt},
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND requester_user_id = #{requesterUserId}
+            AND status_code = 'DRAFT'
+    </update>
+
+    <update id="withdrawSubmittedByIdAndCompanyId">
+        UPDATE requests
+        SET status_code = 'WITHDRAWN',
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND requester_user_id = #{requesterUserId}
+            AND status_code = 'SUBMITTED'
+    </update>
+
+    <update id="approveSubmittedByIdAndCompanyId">
+        UPDATE requests
+        SET status_code = 'APPROVED',
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND status_code = 'SUBMITTED'
+    </update>
+
+    <update id="rejectSubmittedByIdAndCompanyId">
+        UPDATE requests
+        SET status_code = 'REJECTED',
+            review_comment = #{reviewComment},
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND status_code = 'SUBMITTED'
+    </update>
+
+    <update id="remandSubmittedByIdAndCompanyId">
+        UPDATE requests
+        SET status_code = 'DRAFT',
+            review_comment = #{reviewComment},
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND status_code = 'SUBMITTED'
+    </update>
+</mapper>

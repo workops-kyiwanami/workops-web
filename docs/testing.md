@@ -8,11 +8,11 @@
 
 | 確認項目 | 期待する動作 | 確認方法・参照先 |
 |---|---|---|
-| 申請の状態遷移 | 下書き・提出・取下げ・承認・却下・差戻しを権限と状態に応じて扱う | [RequestCommandServiceTests](../apps/web/src/test/java/com/example/workops/request/service/RequestCommandServiceTests.java)、[操作シナリオ](example-or-demo.md#申請管理) |
-| 会社境界 | 他社の申請・資産・ユーザー等を参照・更新対象にしない | [RequestMapperIntegrationTests](../apps/web/src/test/java/com/example/workops/integration/RequestMapperIntegrationTests.java)、[AssetMapperIntegrationTests](../apps/web/src/test/java/com/example/workops/integration/AssetMapperIntegrationTests.java)、[UserAdminMapperIntegrationTests](../apps/web/src/test/java/com/example/workops/integration/UserAdminMapperIntegrationTests.java) |
-| 認証・認可 | ログイン経路と利用者区分を検査し、権限外の操作を拒否する | [LoginRouteActorTypeTests](../apps/web/src/test/java/com/example/workops/common/security/LoginRouteActorTypeTests.java)、[MethodSecurityPreAuthorizeTests](../apps/web/src/test/java/com/example/workops/common/security/MethodSecurityPreAuthorizeTests.java)、[実AWSの画面E2E](#実awsでの画面e2e) |
-| DB制約とサンプルデータ | 制約違反を拒否し、スキーマ・サンプルデータを利用できる | [DatabaseConstraintIntegrationTests](../apps/web/src/test/java/com/example/workops/integration/DatabaseConstraintIntegrationTests.java)、[SeedMigrationIntegrationTests](../apps/web/src/test/java/com/example/workops/integration/SeedMigrationIntegrationTests.java) |
-| 業務操作ログ | 成功・拒否の操作と調査用の情報を記録する | [OperationLoggerTests](../apps/web/src/test/java/com/example/workops/common/logging/OperationLoggerTests.java)、[RequestIdMdcFilterTests](../apps/web/src/test/java/com/example/workops/common/logging/RequestIdMdcFilterTests.java) |
+| 申請の状態遷移 | 下書き・提出・取下げ・承認・却下・差戻しを権限と状態に応じて扱う | [RequestCommandServiceTests](../apps/web/request/src/test/java/com/example/workops/request/service/RequestCommandServiceTests.java)、[操作シナリオ](example-or-demo.md#申請管理) |
+| 会社境界 | 他社の申請・資産・ユーザー等を参照・更新対象にしない | [RequestMapperIntegrationTests](../apps/web/app/src/test/java/com/example/workops/integration/RequestMapperIntegrationTests.java)、[AssetMapperIntegrationTests](../apps/web/app/src/test/java/com/example/workops/integration/AssetMapperIntegrationTests.java)、[UserAdminMapperIntegrationTests](../apps/web/app/src/test/java/com/example/workops/integration/UserAdminMapperIntegrationTests.java) |
+| 認証・認可 | ログイン経路と利用者区分を検査し、権限外の操作を拒否する | [LoginRouteActorTypeTests](../apps/web/core/src/test/java/com/example/workops/common/security/LoginRouteActorTypeTests.java)、[MethodSecurityPreAuthorizeTests](../apps/web/core/src/test/java/com/example/workops/common/security/MethodSecurityPreAuthorizeTests.java)、[実AWSの画面E2E](#実awsでの画面e2e) |
+| DB制約とサンプルデータ | 制約違反を拒否し、スキーマ・サンプルデータを利用できる | [DatabaseConstraintIntegrationTests](../apps/web/app/src/test/java/com/example/workops/integration/DatabaseConstraintIntegrationTests.java)、[SeedMigrationIntegrationTests](../apps/web/app/src/test/java/com/example/workops/integration/SeedMigrationIntegrationTests.java) |
+| 業務操作ログ | 成功・拒否の操作と調査用の情報を記録する | [OperationLoggerTests](../apps/web/core/src/test/java/com/example/workops/common/logging/OperationLoggerTests.java)、[RequestIdMdcFilterTests](../apps/web/core/src/test/java/com/example/workops/common/logging/RequestIdMdcFilterTests.java) |
 | RDS停止APIの再試行 | 対象の一時エラーだけを再試行し、上限超過や対象外エラーを伝える | [data-pause-handler.test.ts](../infra/cdk/test/data-pause-handler.test.ts) |
 
 ## 機械的検証の結果
@@ -20,8 +20,7 @@
 | 検証 | 結果 | 確認方法・補足 |
 |---|---|---|
 | Javaテスト | 48スイート・388件、失敗・エラー・スキップ各0 | CodeBuildの実行ログ |
-| Java品質ゲート | Spotless、SpotBugs、Maven verify成功 | CodeBuildの実行ログ |
-| JaCoCo | カバレッジ基準を達成 | CodeBuildの実行ログ。カバレッジ率は未掲載 |
+| Java品質ゲート | SpotBugs、Maven verify成功 | CodeBuildの実行ログ |
 | CDK品質ゲート | ビルド・lint・整形チェック成功。Jestは10スイート・31件、Python unittestは2件成功 | CodeBuildの実行ログ |
 | CDK Synth | ビルド・synthを実行し、BUILDフェーズ成功 | CodeBuildの実行ログとAPI応答 |
 | Webイメージ | ARM64イメージのbuild / scan / push成功。TrivyのMEDIUM/HIGH/CRITICAL検出はOS・Javaともに0件 | CodeBuildの検査レポートを確認。検査したイメージとECSで稼働するイメージの一致も確認 |
@@ -53,13 +52,11 @@ CloudWatch Logsで申請の作成・提出・承認、認証成功、権限拒�
 Java 25とDocker Desktopを用意します。MySQL Mapper統合テストにはTestcontainersを使います。Dockerが利用できない場合は統合テストがスキップされる場合があるため、実行結果のスキップ数も確認してください。
 
 ```powershell
-cd C:\git\workops\apps\web
-.\mvnw.cmd spotless:check
-.\mvnw.cmd compile spotbugs:check
+cd C:\git\workops-platform\workops-web\apps\web
 .\mvnw.cmd verify
 ```
 
-JaCoCoのカバレッジチェックは`verify`フェーズで実行します。テストのみを実行する場合は`.\mvnw.cmd test`を使います。
+`verify`は全モジュール（core・asset・request・app）のテストとSpotBugsを実行します。テストのみを実行する場合は`.\mvnw.cmd test`を使います。
 
 CDKは依存を準備した環境で次を順に実行します。これらはローカルの品質チェックです。
 

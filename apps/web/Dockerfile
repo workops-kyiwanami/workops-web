@@ -8,7 +8,10 @@ RUN dnf install -y unzip \
 
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-COPY src/ src/
+COPY core/ core/
+COPY asset/ asset/
+COPY request/ request/
+COPY app/ app/
 
 RUN chmod +x ./mvnw \
     && ./mvnw -B -DskipTests package
@@ -18,7 +21,7 @@ FROM public.ecr.aws/amazoncorretto/amazoncorretto:25-al2023-headless
 
 WORKDIR /app
 
-COPY --from=build /workspace/target/workops-web-0.0.1-SNAPSHOT.jar /app/workops-web.jar
+COPY --from=build /workspace/app/target/workops-web.jar /app/workops-web.jar
 
 EXPOSE 8080
 
