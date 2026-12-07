@@ -17,7 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 /** 購買との連携（承認時の送信待ち、購買状況、受け入れ待ち、利用者の写し）を実DBで確認する。 */
-class PurchaseIntegrationIntegrationTests extends MapperIntegrationTestBase {
+class RequestPurchaseIntegrationTests extends MapperIntegrationTestBase {
 
   private static final Long KTHM = 1L;
   private static final Long AOBA = 2L;
