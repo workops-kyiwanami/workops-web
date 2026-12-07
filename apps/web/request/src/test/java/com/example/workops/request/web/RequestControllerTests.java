@@ -317,6 +317,7 @@ class RequestControllerTests {
         "レビューコメント",
         null,
         LocalDateTime.of(2026, 1, 1, 9, 0),
-        LocalDateTime.of(2026, 1, 1, 9, 0));
+        LocalDateTime.of(2026, 1, 1, 9, 0),
+        null);
   }
 }

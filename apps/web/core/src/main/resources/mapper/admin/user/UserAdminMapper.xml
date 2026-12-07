@@ -277,7 +277,9 @@
             'REQUEST_MANAGER',
             'ASSET_VIEWER',
             'ASSET_EDITOR',
-            'ASSET_MANAGER'
+            'ASSET_MANAGER',
+            'PURCHASE_STAFF',
+            'PURCHASE_MANAGER'
         )
             AND permission_set.is_deleted = FALSE
         ORDER BY permission_set.id ASC

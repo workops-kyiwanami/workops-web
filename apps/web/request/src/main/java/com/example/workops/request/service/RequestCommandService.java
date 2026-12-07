@@ -9,6 +9,7 @@ import com.example.workops.request.form.RequestForm;
 import com.example.workops.request.form.RequestReviewForm;
 import com.example.workops.request.mapper.RequestMapper;
 import com.example.workops.request.model.RequestDetail;
+import com.example.workops.request.purchase.service.RequestPurchaseService;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
@@ -49,16 +50,19 @@ public class RequestCommandService {
   private final RequestMapper requestMapper;
   private final AssetQueryService assetQueryService;
   private final OperationLogger operationLogger;
+  private final RequestPurchaseService requestPurchaseService;
 
   public RequestCommandService(
       CurrentUserProvider currentUserProvider,
       RequestMapper requestMapper,
       AssetQueryService assetQueryService,
-      OperationLogger operationLogger) {
+      OperationLogger operationLogger,
+      RequestPurchaseService requestPurchaseService) {
     this.currentUserProvider = currentUserProvider;
     this.requestMapper = requestMapper;
     this.assetQueryService = assetQueryService;
     this.operationLogger = operationLogger;
+    this.requestPurchaseService = requestPurchaseService;
   }
 
   /**
@@ -221,7 +225,7 @@ public class RequestCommandService {
   }
 
   /**
-   * REQUEST_MANAGERが{@code SUBMITTED}申請を{@code APPROVED}へ承認する。
+   * REQUEST_MANAGERが{@code SUBMITTED}申請を{@code APPROVED}へ承認する。購買手配ありの申請は、同じトランザクションで購買への送信待ちに書く。
    *
    * @param id 申請ID
    * @throws AccessDeniedException SUBMITTEDでない場合
@@ -236,6 +240,8 @@ public class RequestCommandService {
 
     requestMapper.approveSubmittedByIdAndCompanyId(
         id, currentUser.companyId(), currentUser.userId());
+    requestPurchaseService.recordApproval(
+        id, requestDetail.requestTypeId(), currentUser.companyId());
     logSuccess(currentUser, OPERATION_REQUEST_APPROVE, id, false);
   }
 

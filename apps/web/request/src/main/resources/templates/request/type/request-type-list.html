@@ -45,6 +45,7 @@
                         <th scope="col">コード</th>
                         <th scope="col">名称</th>
                         <th scope="col">表示順</th>
+                        <th scope="col">購買手配</th>
                         <th scope="col">状態</th>
                         <th scope="col">作成日時</th>
                         <th scope="col">更新日時</th>
@@ -56,6 +57,7 @@
                         <td th:text="${requestType.code()}">PURCHASE</td>
                         <td th:text="${requestType.name()}">購入申請</td>
                         <td th:text="${requestType.sortOrder()}">10</td>
+                        <td th:text="${requestType.isPurchaseRequired()} ? 'あり' : '—'">あり</td>
                         <td>
                             <span th:if="${requestType.isDeleted()}" class="badge text-bg-secondary">削除済み</span>
                             <span th:unless="${requestType.isDeleted()}" class="badge text-bg-success">有効</span>

@@ -1,6 +1,7 @@
 package com.example.workops.request.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,9 +31,9 @@ class RequestTenantInitializationServiceTests {
     requestTenantInitializationService.initializeTenant(COMPANY_ID, USER_ID);
 
     verify(requestTypeMapper, times(3))
-        .insertRequestType(eq(COMPANY_ID), anyString(), anyString(), anyInt(), eq(USER_ID), eq(USER_ID));
+        .insertRequestType(eq(COMPANY_ID), anyString(), anyString(), anyInt(), anyBoolean(), eq(USER_ID), eq(USER_ID));
     verify(requestTypeMapper)
-        .insertRequestType(COMPANY_ID, "EQUIPMENT_PURCHASE", "備品購入申請", 10, USER_ID, USER_ID);
+        .insertRequestType(COMPANY_ID, "EQUIPMENT_PURCHASE", "備品購入申請", 10, true, USER_ID, USER_ID);
   }
 
   @Test

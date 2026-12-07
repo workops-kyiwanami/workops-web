@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.workops.asset.intake.mapper.AssetIntakeMapper">
+    <resultMap id="AssetIntakeListItemMap" type="com.example.workops.asset.intake.model.AssetIntakeListItem">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="item_name" javaType="java.lang.String"/>
+            <arg column="quantity" javaType="java.lang.Integer"/>
+            <arg column="request_id" javaType="java.lang.Long"/>
+            <arg column="purchase_order_id" javaType="java.lang.Long"/>
+            <arg column="receipt_id" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="AssetIntakeColumns">
+        asset_intake.id AS id,
+        asset_intake.item_name AS item_name,
+        asset_intake.quantity AS quantity,
+        asset_intake.request_id AS request_id,
+        asset_intake.purchase_order_id AS purchase_order_id,
+        asset_intake.receipt_id AS receipt_id,
+        asset_intake.created_at AS created_at
+    </sql>
+
+    <select id="findPendingListByCompanyId" resultMap="AssetIntakeListItemMap">
+        SELECT
+            <include refid="AssetIntakeColumns"/>
+        FROM asset_intakes asset_intake
+        WHERE asset_intake.company_id = #{companyId}
+            AND asset_intake.status_code = 'PENDING'
+        ORDER BY asset_intake.id ASC
+    </select>
+
+    <select id="findPendingByIdAndCompanyId" resultMap="AssetIntakeListItemMap">
+        SELECT
+            <include refid="AssetIntakeColumns"/>
+        FROM asset_intakes asset_intake
+        WHERE asset_intake.id = #{id}
+            AND asset_intake.company_id = #{companyId}
+            AND asset_intake.status_code = 'PENDING'
+    </select>
+
+    <select id="findIdByCompanyIdAndReceiptId" resultType="java.lang.Long">
+        SELECT asset_intake.id
+        FROM asset_intakes asset_intake
+        WHERE asset_intake.company_id = #{companyId}
+            AND asset_intake.receipt_id = #{receiptId}
+    </select>
+
+    <insert id="insertPending">
+        INSERT INTO asset_intakes (
+            company_id,
+            item_name,
+            quantity,
+            request_id,
+            purchase_order_id,
+            receipt_id,
+            status_code
+        ) VALUES (
+            #{companyId},
+            #{registration.itemName},
+            #{registration.quantity},
+            #{registration.requestId},
+            #{registration.purchaseOrderId},
+            #{registration.receiptId},
+            'PENDING'
+        )
+    </insert>
+
+    <select id="findLastInsertId" resultType="java.lang.Long">
+        SELECT LAST_INSERT_ID()
+    </select>
+
+    <update id="confirmPendingByIdAndCompanyId">
+        UPDATE asset_intakes
+        SET status_code = 'CONFIRMED',
+            asset_id = #{assetId},
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND status_code = 'PENDING'
+    </update>
+</mapper>

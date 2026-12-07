@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.workops.request.purchase.mapper.RequestPurchaseMapper">
+    <resultMap id="PurchaseRequestDetailMap" type="com.example.workops.request.purchase.model.PurchaseRequestDetail">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="company_id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="content" javaType="java.lang.String"/>
+            <arg column="requester_name" javaType="java.lang.String"/>
+            <arg column="request_type_name" javaType="java.lang.String"/>
+            <arg column="approved_at" javaType="java.time.LocalDateTime"/>
+            <arg column="asset_id" javaType="java.lang.Long"/>
+            <arg column="purchase_status_code" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="RequestPurchaseOutboxItemMap" type="com.example.workops.request.purchase.model.RequestPurchaseOutboxItem">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="company_id" javaType="java.lang.Long"/>
+            <arg column="request_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="existsPurchaseRequiredRequestType" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1
+            FROM request_types request_type
+            WHERE request_type.id = #{requestTypeId}
+                AND request_type.company_id = #{companyId}
+                AND request_type.is_purchase_required = TRUE
+        )
+    </select>
+
+    <update id="markAwaitingArrangementByIdAndCompanyId">
+        UPDATE requests
+        SET purchase_status_code = 'AWAITING_ARRANGEMENT'
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND status_code = 'APPROVED'
+    </update>
+
+    <insert id="insertOutbox">
+        INSERT INTO request_purchase_outbox (company_id, request_id)
+        VALUES (#{companyId}, #{requestId})
+    </insert>
+
+    <select id="findUnsentOutboxForUpdate" resultMap="RequestPurchaseOutboxItemMap">
+        SELECT
+            outbox.id AS id,
+            outbox.company_id AS company_id,
+            outbox.request_id AS request_id
+        FROM request_purchase_outbox outbox
+        WHERE outbox.sent_at IS NULL
+        ORDER BY outbox.id ASC
+        LIMIT #{limit}
+        FOR UPDATE SKIP LOCKED
+    </select>
+
+    <update id="markOutboxSent">
+        UPDATE request_purchase_outbox
+        SET sent_at = CURRENT_TIMESTAMP(6)
+        WHERE id = #{id}
+            AND sent_at IS NULL
+    </update>
+
+    <select id="findPurchaseRequestByIdAndCompanyId" resultMap="PurchaseRequestDetailMap">
+        SELECT
+            r.id AS id,
+            r.company_id AS company_id,
+            r.title AS title,
+            r.content AS content,
+            requester.name AS requester_name,
+            request_type.name AS request_type_name,
+            r.approved_at AS approved_at,
+            r.asset_id AS asset_id,
+            r.purchase_status_code AS purchase_status_code
+        FROM requests r
+        INNER JOIN users requester
+            ON requester.id = r.requester_user_id
+            AND requester.company_id = r.company_id
+        INNER JOIN request_types request_type
+            ON request_type.company_id = r.company_id
+            AND request_type.id = r.request_type_id
+        WHERE r.id = #{id}
+            AND r.company_id = #{companyId}
+            AND r.purchase_status_code IS NOT NULL
+    </select>
+
+    <select id="existsPurchaseStatusCode" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1
+            FROM request_purchase_statuses request_purchase_status
+            WHERE request_purchase_status.code = #{code}
+                AND request_purchase_status.is_deleted = FALSE
+        )
+    </select>
+
+    <update id="updatePurchaseStatusByIdAndCompanyId">
+        UPDATE requests
+        SET purchase_status_code = #{code}
+        WHERE id = #{id}
+            AND company_id = #{companyId}
+            AND purchase_status_code IS NOT NULL
+    </update>
+</mapper>

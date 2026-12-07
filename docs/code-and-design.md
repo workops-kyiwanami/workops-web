@@ -16,21 +16,24 @@ AWS構成と設計理由、開発中に発生した問題への対応を、実�
 | DB初期化 | [Flyway設定](../db/pom.xml)、[migration](../db/migration)、[共通seed](../db/seed/common)、[local seed](../db/seed/local)、[dev seed](../db/seed/dev) |
 | CI/CD | [PipelineStack](../infra/cdk/lib/pipeline/pipeline-stack.ts)、[build steps](../infra/cdk/lib/pipeline/pipeline-build-steps.ts) |
 | AWS構成 | [CDK lib](../infra/cdk/lib)、[deploy stages](../infra/cdk/lib/pipeline/pipeline-deploy-stages.ts) |
-| 自動テスト | Java tests（[core](../apps/web/core/src/test/java)、[asset](../apps/web/asset/src/test/java)、[request](../apps/web/request/src/test/java)、[app](../apps/web/app/src/test/java)）、[CDK tests](../infra/cdk/test) |
+| 自動テスト | Java tests（[core](../apps/web/core/src/test/java)、[asset](../apps/web/asset/src/test/java)、[request](../apps/web/request/src/test/java)、[app](../apps/web/app/src/test/java)、[api](../apps/web/api/src/test/java)）、[CDK tests](../infra/cdk/test) |
 
 ## モジュール構成
 
-Webアプリは1つのSpring Bootアプリ（ECSサービス1つ）で、Mavenのマルチモジュールに分けています。
+Webアプリと workops-api は、Mavenのマルチモジュールから作る2つのSpring Bootアプリです。イメージとECSサービスは別です。
 
 | モジュール | 持つもの | 依存してよい先 |
 |---|---|---|
 | core | 会社・部署・ユーザー・権限・認証、トップ画面とメニュー | なし |
-| asset | 資産・資産分類・資産ステータス | core |
-| request | 申請・申請種別・申請ステータス・承認 | core、asset の `AssetQueryService` と `AssetOption` だけ |
-| app | 起動クラスと設定。3つのモジュールを組み立てる | core、asset、request |
+| asset | 資産・資産分類・資産ステータス・受け入れ待ち（購買から届いた資産の候補） | core |
+| request | 申請・申請種別・申請ステータス・承認・購買状況・購買への送信待ち | core、asset の `AssetQueryService` と `AssetOption` だけ |
+| app | Webアプリの起動クラスと設定。3つのモジュールを組み立てる | core、asset、request |
+| api | workops-api の起動クラスと、他のアプリが呼ぶAPI。Cognito のクライアントクレデンシャルのトークンをスコープで確かめる | core の `UserQueryService`、asset の受け入れ待ち、request の `request.purchase` だけ |
 
 - core が業務モジュールを呼ぶ箇所（会社作成時のマスタ初期値、会社管理の件数）は、core の [TenantInitializationService](../apps/web/core/src/main/java/com/example/workops/admin/company/service/TenantInitializationService.java) を asset と request が実装します。
 - request から asset への依存が `AssetQueryService` と `AssetOption` に限られることは、[RequestModuleDependencyTests](../apps/web/request/src/test/java/com/example/workops/request/RequestModuleDependencyTests.java) で検査します。
+- api から各モジュールへの依存は、[ApiModuleDependencyTests](../apps/web/api/src/test/java/com/example/workops/api/ApiModuleDependencyTests.java) で検査します。
+- 購買手配ありの申請を承認すると、request が同じトランザクションで送信待ちの表に書き、Webアプリの定期処理が購買の SQS キューに送ります。
 - テーブルの持ち主は [DB定義](https://github.com/workops-kyiwanami/workops-db/blob/dev/docs/database-schema.md) のテーブル一覧にあります。
 
 ## 構成と設計理由

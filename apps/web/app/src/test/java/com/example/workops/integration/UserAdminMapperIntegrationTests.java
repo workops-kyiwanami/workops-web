@@ -42,7 +42,7 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
             user ->
                 assertThat(user.permissionSetDisplay())
                     .isEqualTo(
-                        "TENANT_MANAGER / テナント管理者, REQUEST_MANAGER / 申請管理者, ASSET_MANAGER / 資産管理者"));
+                        "TENANT_MANAGER / テナント管理者, REQUEST_MANAGER / 申請管理者, ASSET_MANAGER / 資産管理者, PURCHASE_MANAGER / 購買管理者"));
   }
 
   @Test
@@ -134,7 +134,9 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
             "REQUEST_MANAGER",
             "ASSET_VIEWER",
             "ASSET_EDITOR",
-            "ASSET_MANAGER");
+            "ASSET_MANAGER",
+            "PURCHASE_STAFF",
+            "PURCHASE_MANAGER");
   }
 
   @Test
@@ -160,7 +162,8 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
     assertThat(userAdminMapper.findTenantUserEditTargetByIdAndCompanyId(3L, 1L))
         .hasValueSatisfying(user -> assertThat(user.username()).isEqualTo("kthm-manager"));
     assertThat(userAdminMapper.findPermissionSetCodesByUserId(3L))
-        .containsExactly("TENANT_MANAGER", "REQUEST_MANAGER", "ASSET_MANAGER");
+        .containsExactly(
+            "TENANT_MANAGER", "REQUEST_MANAGER", "ASSET_MANAGER", "PURCHASE_MANAGER");
   }
 
   @Test

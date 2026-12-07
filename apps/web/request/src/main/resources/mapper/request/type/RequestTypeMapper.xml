@@ -9,6 +9,7 @@
             <arg column="code" javaType="java.lang.String"/>
             <arg column="name" javaType="java.lang.String"/>
             <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="is_purchase_required" javaType="java.lang.Boolean"/>
             <arg column="is_deleted" javaType="java.lang.Boolean"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
@@ -21,6 +22,7 @@
             <arg column="code" javaType="java.lang.String"/>
             <arg column="name" javaType="java.lang.String"/>
             <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="is_purchase_required" javaType="java.lang.Boolean"/>
             <arg column="is_deleted" javaType="java.lang.Boolean"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
@@ -32,6 +34,7 @@
         request_type.code AS code,
         request_type.name AS name,
         request_type.sort_order AS sort_order,
+        request_type.is_purchase_required AS is_purchase_required,
         request_type.is_deleted AS is_deleted,
         request_type.created_at AS created_at,
         request_type.updated_at AS updated_at
@@ -91,6 +94,7 @@
             code,
             name,
             sort_order,
+            is_purchase_required,
             is_deleted,
             created_by,
             updated_by
@@ -99,6 +103,7 @@
             #{code},
             #{name},
             #{sortOrder},
+            #{purchaseRequired},
             FALSE,
             #{createdBy},
             #{updatedBy}
@@ -109,6 +114,7 @@
         UPDATE request_types request_type
         SET request_type.name = #{name},
             request_type.sort_order = #{sortOrder},
+            request_type.is_purchase_required = #{purchaseRequired},
             request_type.updated_by = #{updatedBy}
         WHERE request_type.id = #{id}
             AND request_type.company_id = #{companyId}

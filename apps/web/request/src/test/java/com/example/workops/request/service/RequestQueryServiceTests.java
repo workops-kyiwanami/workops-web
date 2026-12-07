@@ -210,6 +210,7 @@ class RequestQueryServiceTests {
         null,
         null,
         LocalDateTime.of(2026, 5, 1, 9, 0),
-        LocalDateTime.of(2026, 5, 1, 9, 0));
+        LocalDateTime.of(2026, 5, 1, 9, 0),
+        null);
   }
 }

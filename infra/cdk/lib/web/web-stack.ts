@@ -33,6 +33,8 @@ export class WebStack extends Stack {
   public readonly service: FargateService;
   // The pipeline scans this exact image with Trivy before deploying the stack.
   public readonly webImage: DockerImageAsset;
+  public readonly apiService: FargateService;
+  public readonly apiImage: DockerImageAsset;
 
   constructor(scope: Construct, id: string, props: StackProps) {
     const stage = readStage(scope);
@@ -45,15 +47,18 @@ export class WebStack extends Stack {
     const identity = identityContract(this);
     const cloudFrontHttpsUrl = contractValue(this, 'web-delivery/cloudfront-https-url');
     const dbInstanceResourceId = contractValue(this, 'db/instance-resource-id');
+    // The purchase app's Terraform owns the approval queue and publishes it through SSM.
+    const purchaseApprovalQueueUrl = contractValue(this, 'purchase/approval-queue-url');
+    const purchaseApprovalQueueArn = contractValue(this, 'purchase/approval-queue-arn');
     const albSecurityGroup = SecurityGroup.fromSecurityGroupId(
       this,
       'AlbSecurityGroup',
       contractValue(this, 'foundation/security-groups/alb-sg-id'),
     );
 
-    // The web stack owns the rules for traffic it needs: ALB to web, and web to DB.
+    // The web stack owns the rules for traffic it needs: ALB to web and api, and both to DB.
     const webSecurityGroup = new SecurityGroup(this, 'WebSecurityGroup', {
-      description: 'WorkOps web tasks security group',
+      description: 'WorkOps web and api tasks security group',
       securityGroupName: `workops-${stage}-web-sg`,
       vpc: network.vpc,
     });
@@ -105,17 +110,23 @@ export class WebStack extends Stack {
       }),
     );
     // IAM DB authentication lets the task connect only as the web_app database user.
+    const dbConnectStatement = new PolicyStatement({
+      actions: ['rds-db:connect'],
+      resources: [
+        this.formatArn({
+          service: 'rds-db',
+          resource: 'dbuser',
+          resourceName: `${dbInstanceResourceId}/${DB_APP_USER}`,
+          arnFormat: ArnFormat.COLON_RESOURCE_NAME,
+        }),
+      ],
+    });
+    taskDefinition.addToTaskRolePolicy(dbConnectStatement);
+    // The approval outbox only sends to the purchase queue; the purchase app alone receives.
     taskDefinition.addToTaskRolePolicy(
       new PolicyStatement({
-        actions: ['rds-db:connect'],
-        resources: [
-          this.formatArn({
-            service: 'rds-db',
-            resource: 'dbuser',
-            resourceName: `${dbInstanceResourceId}/${DB_APP_USER}`,
-            arnFormat: ArnFormat.COLON_RESOURCE_NAME,
-          }),
-        ],
+        actions: ['sqs:SendMessage'],
+        resources: [purchaseApprovalQueueArn],
       }),
     );
 
@@ -135,6 +146,7 @@ export class WebStack extends Stack {
         WORKOPS_COGNITO_LOGOUT_URI: `${cloudFrontHttpsUrl}/login`,
         WORKOPS_COGNITO_PLATFORM_REDIRECT_URI: `${cloudFrontHttpsUrl}/login/oauth2/code/platform`,
         WORKOPS_COGNITO_TENANT_REDIRECT_URI: `${cloudFrontHttpsUrl}/login/oauth2/code/tenant`,
+        WORKOPS_PURCHASE_APPROVAL_QUEUE_URL: purchaseApprovalQueueUrl,
       },
       logging: LogDrivers.awsLogs({
         logGroup: webLogGroup,
@@ -145,6 +157,16 @@ export class WebStack extends Stack {
           containerPort: 8080,
         },
       ],
+    });
+
+    const cluster = new Cluster(this, 'EcsCluster', {
+      clusterName: `workops-${stage}-cluster`,
+      vpc: network.vpc,
+    });
+    const listener = ApplicationListener.fromApplicationListenerAttributes(this, 'WebHttpListener', {
+      defaultPort: 80,
+      listenerArn: contractValue(this, 'web-ingress/listener/http-listener-arn'),
+      securityGroup: albSecurityGroup,
     });
 
     const targetGroup = new ApplicationTargetGroup(this, 'WebTargetGroup', {
@@ -161,11 +183,7 @@ export class WebStack extends Stack {
       },
     });
     const listenerRule = new ApplicationListenerRule(this, 'WebListenerRule', {
-      listener: ApplicationListener.fromApplicationListenerAttributes(this, 'WebHttpListener', {
-        defaultPort: 80,
-        listenerArn: contractValue(this, 'web-ingress/listener/http-listener-arn'),
-        securityGroup: albSecurityGroup,
-      }),
+      listener,
       priority: 10,
       conditions: [ListenerCondition.pathPatterns(['/*'])],
       action: ListenerAction.forward([targetGroup]),
@@ -173,10 +191,7 @@ export class WebStack extends Stack {
 
     // Rolling updates roll back automatically through the deployment circuit breaker.
     this.service = new FargateService(this, 'WebService', {
-      cluster: new Cluster(this, 'EcsCluster', {
-        clusterName: `workops-${stage}-cluster`,
-        vpc: network.vpc,
-      }),
+      cluster,
       serviceName: `workops-${stage}-web`,
       taskDefinition,
       desiredCount: 1,
@@ -194,5 +209,86 @@ export class WebStack extends Stack {
     });
     this.service.attachToApplicationTargetGroup(targetGroup);
     this.service.node.addDependency(listenerRule);
+
+    // workops-api is a separate image and service that other apps call under /api/*.
+    const apiLogGroup = new LogGroup(this, 'ApiLogGroup', {
+      logGroupName: stagePath(this, 'api'),
+      removalPolicy: RemovalPolicy.DESTROY,
+      retention: RetentionDays.ONE_WEEK,
+    });
+    this.apiImage = new DockerImageAsset(this, 'ApiImage', {
+      directory: WEB_APP_DIRECTORY,
+      file: 'api.Dockerfile',
+      platform: Platform.LINUX_ARM64,
+    });
+    const apiTaskDefinition = new FargateTaskDefinition(this, 'ApiTaskDefinition', {
+      family: `workops-${stage}-api`,
+      cpu: 512,
+      memoryLimitMiB: 1024,
+      runtimePlatform: {
+        operatingSystemFamily: OperatingSystemFamily.LINUX,
+        cpuArchitecture: CpuArchitecture.ARM64,
+      },
+    });
+    apiTaskDefinition.addToTaskRolePolicy(dbConnectStatement);
+    apiTaskDefinition.addContainer('ApiContainer', {
+      containerName: 'api',
+      image: ContainerImage.fromDockerImageAsset(this.apiImage),
+      environment: {
+        AWS_REGION: Stack.of(this).region,
+        SPRING_PROFILES_ACTIVE: 'dev',
+        WORKOPS_DB_ENDPOINT_ADDRESS: contractValue(this, 'db/endpoint-address'),
+        WORKOPS_DB_PORT: contractValue(this, 'db/port'),
+        WORKOPS_DB_NAME: contractValue(this, 'db/name'),
+        WORKOPS_COGNITO_USER_POOL_ID: identity.userPoolId,
+      },
+      logging: LogDrivers.awsLogs({
+        logGroup: apiLogGroup,
+        streamPrefix: 'api',
+      }),
+      portMappings: [
+        {
+          containerPort: 8080,
+        },
+      ],
+    });
+    const apiTargetGroup = new ApplicationTargetGroup(this, 'ApiTargetGroup', {
+      vpc: network.vpc,
+      targetType: TargetType.IP,
+      protocol: ApplicationProtocol.HTTP,
+      port: 8080,
+      targetGroupName: `workops-${stage}-api-tg`,
+      deregistrationDelay: Duration.seconds(30),
+      healthCheck: {
+        path: '/actuator/health',
+        healthyThresholdCount: 2,
+        unhealthyThresholdCount: 3,
+      },
+    });
+    const apiListenerRule = new ApplicationListenerRule(this, 'ApiListenerRule', {
+      listener,
+      priority: 5,
+      conditions: [ListenerCondition.pathPatterns(['/api/*'])],
+      action: ListenerAction.forward([apiTargetGroup]),
+    });
+    this.apiService = new FargateService(this, 'ApiService', {
+      cluster,
+      serviceName: `workops-${stage}-api`,
+      taskDefinition: apiTaskDefinition,
+      desiredCount: 1,
+      assignPublicIp: false,
+      circuitBreaker: {
+        rollback: true,
+      },
+      healthCheckGracePeriod: Duration.seconds(90),
+      minHealthyPercent: 100,
+      maxHealthyPercent: 200,
+      securityGroups: [webSecurityGroup],
+      vpcSubnets: {
+        subnets: network.appSubnets,
+      },
+    });
+    this.apiService.attachToApplicationTargetGroup(apiTargetGroup);
+    this.apiService.node.addDependency(apiListenerRule);
   }
 }

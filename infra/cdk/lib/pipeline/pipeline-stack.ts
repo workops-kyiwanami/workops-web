@@ -121,6 +121,24 @@ export class PipelineStack extends Stack {
             }),
           ],
         }),
+        new CodeBuildStep('TrivyApi', {
+          commands: trivyCommands(),
+          env: {
+            IMAGE_URI: `${this.account}.dkr.ecr.${this.region}.amazonaws.com/${assetRepositoryName}:${webStage.webStack.apiImage.assetHash}`,
+          },
+          rolePolicyStatements: [
+            new PolicyStatement({
+              actions: ['ecr:GetAuthorizationToken'],
+              effect: Effect.ALLOW,
+              resources: ['*'],
+            }),
+            new PolicyStatement({
+              actions: ['ecr:BatchCheckLayerAvailability', 'ecr:BatchGetImage', 'ecr:GetDownloadUrlForLayer'],
+              effect: Effect.ALLOW,
+              resources: [`arn:${this.partition}:ecr:${this.region}:${this.account}:repository/${assetRepositoryName}`],
+            }),
+          ],
+        }),
       ],
     });
     pipeline.buildPipeline();

@@ -53,6 +53,11 @@
                     </div>
                 </div>
 
+                <div class="form-check mb-4">
+                    <input id="purchaseRequired" type="checkbox" class="form-check-input" th:field="*{purchaseRequired}">
+                    <label for="purchaseRequired" class="form-check-label">購買手配あり（承認すると購買に送る）</label>
+                </div>
+
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary" th:text="${edit} ? '更新' : '登録'">登録</button>
                     <a class="btn btn-outline-secondary" th:href="@{/masters/request-types}">キャンセル</a>

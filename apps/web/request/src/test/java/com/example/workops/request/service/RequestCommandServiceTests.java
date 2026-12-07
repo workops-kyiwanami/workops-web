@@ -20,6 +20,7 @@ import com.example.workops.common.security.PermissionSetContext;
 import com.example.workops.request.form.RequestForm;
 import com.example.workops.request.form.RequestReviewForm;
 import com.example.workops.request.mapper.RequestMapper;
+import com.example.workops.request.purchase.service.RequestPurchaseService;
 import com.example.workops.request.model.RequestDetail;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -58,9 +59,11 @@ class RequestCommandServiceTests {
 
   @Autowired private OperationLogger operationLogger;
 
+  @Autowired private RequestPurchaseService requestPurchaseService;
+
   @BeforeEach
   void setUp() {
-    reset(requestMapper, assetQueryService, operationLogger);
+    reset(requestMapper, assetQueryService, operationLogger, requestPurchaseService);
     SecurityContextHolder.clearContext();
   }
 
@@ -162,6 +165,7 @@ class RequestCommandServiceTests {
     requestCommandService.approveSubmitted(REQUEST_ID);
 
     verify(requestMapper).approveSubmittedByIdAndCompanyId(REQUEST_ID, COMPANY_ID, MANAGER_USER_ID);
+    verify(requestPurchaseService).recordApproval(REQUEST_ID, REQUEST_TYPE_VALUE_ID, COMPANY_ID);
     assertSuccessLog("REQUEST_APPROVE", REQUEST_ID, false);
   }
 
@@ -676,7 +680,8 @@ class RequestCommandServiceTests {
         reviewComment,
         null,
         LocalDateTime.of(2026, 5, 1, 9, 0),
-        LocalDateTime.of(2026, 5, 1, 9, 0));
+        LocalDateTime.of(2026, 5, 1, 9, 0),
+        null);
   }
 
   @Configuration
@@ -704,13 +709,23 @@ class RequestCommandServiceTests {
     }
 
     @Bean
+    RequestPurchaseService requestPurchaseService() {
+      return mock(RequestPurchaseService.class);
+    }
+
+    @Bean
     RequestCommandService requestCommandService(
         CurrentUserProvider currentUserProvider,
         RequestMapper requestMapper,
         AssetQueryService assetQueryService,
-        OperationLogger operationLogger) {
+        OperationLogger operationLogger,
+        RequestPurchaseService requestPurchaseService) {
       return new RequestCommandService(
-          currentUserProvider, requestMapper, assetQueryService, operationLogger);
+          currentUserProvider,
+          requestMapper,
+          assetQueryService,
+          operationLogger,
+          requestPurchaseService);
     }
   }
 }

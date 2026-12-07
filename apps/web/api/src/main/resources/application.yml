@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: workops-api
+  datasource:
+    url: ${WORKOPS_DB_URL:jdbc:mysql://localhost:3306/workops?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo}
+    username: ${WORKOPS_DB_USERNAME:workops}
+    password: ${WORKOPS_DB_PASSWORD:workops}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://cognito-idp.${AWS_REGION:ap-northeast-1}.amazonaws.com/${WORKOPS_COGNITO_USER_POOL_ID:}
+
+server:
+  port: ${PORT:8081}
+
+logging:
+  pattern:
+    level: "requestId=%X{requestId:--} %5p"
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  # Actuator is used only for ALB / ECS health checks.
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+---
+
+spring:
+  config:
+    activate:
+      on-profile: dev
+  # The AWS JDBC wrapper's iam plugin replaces the password with an IAM DB authentication token.
+  datasource:
+    url: jdbc:aws-wrapper:mysql://${WORKOPS_DB_ENDPOINT_ADDRESS}:${WORKOPS_DB_PORT}/${WORKOPS_DB_NAME}?wrapperPlugins=iam&sslMode=REQUIRED&serverTimezone=Asia/Tokyo
+    username: web_app
+    driver-class-name: software.amazon.jdbc.Driver
+
+server:
+  port: 8080

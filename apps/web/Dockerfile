@@ -12,9 +12,10 @@ COPY core/ core/
 COPY asset/ asset/
 COPY request/ request/
 COPY app/ app/
+COPY api/ api/
 
 RUN chmod +x ./mvnw \
-    && ./mvnw -B -DskipTests package
+    && ./mvnw -B -DskipTests -pl app -am package
 
 # The runtime stage keeps only the Corretto headless runtime and the built WorkOps web application jar.
 FROM public.ecr.aws/amazoncorretto/amazoncorretto:25-al2023-headless

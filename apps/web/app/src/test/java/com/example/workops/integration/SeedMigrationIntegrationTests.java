@@ -16,7 +16,7 @@ class SeedMigrationIntegrationTests extends MapperIntegrationTestBase {
   void flywayAppliesMvpSchemaAndLocalSeed() {
     assertThat(countRows("companies")).isEqualTo(2L);
     assertThat(countRows("users")).isEqualTo(7L);
-    assertThat(countRows("permission_sets")).isEqualTo(8L);
+    assertThat(countRows("permission_sets")).isEqualTo(10L);
     assertThat(countRows("request_statuses")).isEqualTo(5L);
     assertThat(countRows("asset_statuses")).isEqualTo(4L);
     assertThat(countRows("request_types")).isEqualTo(6L);
@@ -34,7 +34,10 @@ class SeedMigrationIntegrationTests extends MapperIntegrationTestBase {
             "V5__insert_business_masters.sql",
             "V6__insert_users.sql",
             "V7__insert_asset_sample_seed.sql",
-            "V8__insert_request_sample_seed.sql");
+            "V8__insert_request_sample_seed.sql",
+            "V10__add_purchase_integration.sql",
+            "V11__insert_purchase_masters.sql",
+            "V12__grant_purchase_permission_sets.sql");
   }
 
   @Test
@@ -47,7 +50,8 @@ class SeedMigrationIntegrationTests extends MapperIntegrationTestBase {
     assertThat(user.actorType()).isEqualTo("TENANT");
     assertThat(userAccountMapper.findPermissionSetsByUserId(user.userId()))
         .extracting("code")
-        .containsExactly("TENANT_MANAGER", "REQUEST_MANAGER", "ASSET_MANAGER");
+        .containsExactly(
+            "TENANT_MANAGER", "REQUEST_MANAGER", "ASSET_MANAGER", "PURCHASE_MANAGER");
   }
 
   @Test

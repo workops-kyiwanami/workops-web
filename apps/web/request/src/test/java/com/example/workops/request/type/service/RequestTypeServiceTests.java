@@ -92,6 +92,7 @@ class RequestTypeServiceTests {
             "PURCHASE",
             "購入申請",
             10,
+            false,
             MANAGER_USER_ID,
             MANAGER_USER_ID);
   }
@@ -106,7 +107,7 @@ class RequestTypeServiceTests {
 
     assertSuccessLog("REQUEST_TYPE_UPDATE", MASTER_VALUE_ID);
     verify(requestTypeMapper)
-        .updateActiveByIdAndCompanyId(MASTER_VALUE_ID, COMPANY_ID, "購入申請", 10, MANAGER_USER_ID);
+        .updateActiveByIdAndCompanyId(MASTER_VALUE_ID, COMPANY_ID, "購入申請", 10, false, MANAGER_USER_ID);
   }
 
   @Test
@@ -150,6 +151,7 @@ class RequestTypeServiceTests {
             "PURCHASE",
             "購入申請",
             10,
+            false,
             MANAGER_USER_ID,
             MANAGER_USER_ID);
     assertRejectedLog("REQUEST_TYPE_CREATE", null, "DUPLICATE_MASTER_VALUE_CODE");
@@ -172,7 +174,7 @@ class RequestTypeServiceTests {
             ResponseStatusException.class,
             exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     verify(requestTypeMapper, never())
-        .updateActiveByIdAndCompanyId(MASTER_VALUE_ID, COMPANY_ID, "購入申請", 10, MANAGER_USER_ID);
+        .updateActiveByIdAndCompanyId(MASTER_VALUE_ID, COMPANY_ID, "購入申請", 10, false, MANAGER_USER_ID);
     verify(requestTypeMapper, never())
         .logicalDeleteActiveByIdAndCompanyId(MASTER_VALUE_ID, COMPANY_ID, MANAGER_USER_ID);
     assertRejectedLogs(
@@ -304,7 +306,7 @@ class RequestTypeServiceTests {
   }
 
   private RequestTypeForm requestTypeForm() {
-    return new RequestTypeForm("PURCHASE", "購入申請", 10);
+    return new RequestTypeForm("PURCHASE", "購入申請", 10, false);
   }
 
   private RequestTypeDetail requestTypeDetail(Boolean isDeleted) {
@@ -313,6 +315,7 @@ class RequestTypeServiceTests {
         "PURCHASE",
         "購入申請",
         10,
+        false,
         isDeleted,
         LocalDateTime.of(2026, 5, 1, 9, 0),
         LocalDateTime.of(2026, 5, 1, 9, 0));
@@ -324,6 +327,7 @@ class RequestTypeServiceTests {
         "PURCHASE",
         "購入申請",
         10,
+        false,
         isDeleted,
         LocalDateTime.of(2026, 5, 1, 9, 0),
         LocalDateTime.of(2026, 5, 1, 9, 0));

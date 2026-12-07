@@ -6,7 +6,8 @@ import java.util.Set;
 /**
  * WorkOpsで扱う権限セットコード。
  *
- * <p>申請と資産はアプリごとに VIEWER・EDITOR・MANAGER の3段階を持つ。部署とユーザーの管理は {@code TENANT_MANAGER}、
+ * <p>申請と資産はアプリごとに VIEWER・EDITOR・MANAGER の3段階を持つ。購買は STAFF・MANAGER の2段階を持つ。
+ * 部署とユーザーの管理は {@code TENANT_MANAGER}、
  * WorkOps全体の管理は {@code PLATFORM_ADMIN} が行う。
  */
 public enum PermissionSetCode {
@@ -17,7 +18,9 @@ public enum PermissionSetCode {
   REQUEST_MANAGER,
   ASSET_VIEWER,
   ASSET_EDITOR,
-  ASSET_MANAGER;
+  ASSET_MANAGER,
+  PURCHASE_STAFF,
+  PURCHASE_MANAGER;
 
   private static final Set<String> PLATFORM_CODES = Set.of(PLATFORM_ADMIN.name());
   private static final Set<String> TENANT_CODES =
@@ -28,7 +31,9 @@ public enum PermissionSetCode {
           REQUEST_MANAGER.name(),
           ASSET_VIEWER.name(),
           ASSET_EDITOR.name(),
-          ASSET_MANAGER.name());
+          ASSET_MANAGER.name(),
+          PURCHASE_STAFF.name(),
+          PURCHASE_MANAGER.name());
 
   /** PLATFORMユーザーへ割り当て可能な権限セットコードを返す。 */
   public static Set<String> platformCodes() {

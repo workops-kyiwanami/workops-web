@@ -7,7 +7,7 @@
   -->
   <Match>
     <Bug pattern="SPRING_ENDPOINT" />
-    <Class name="~com\.example\.workops\..*\.web\..*Controller" />
+    <Class name="~com\.example\.workops\.(.*\.web\..*|api\..*)Controller" />
   </Match>
 
   <!--
@@ -18,7 +18,7 @@
   <Match>
     <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
     <Class
-      name="~com\.example\.workops\.(admin\.(company|department|user)\.(service|web)|asset\.(service|web)|asset\.category\.(service|web)|request\.(service|web)|request\.type\.(service|web))\..*" />
+      name="~com\.example\.workops\.(admin\.(company|department|user)\.(service|web)|asset\.(service|web)|asset\.category\.(service|web)|asset\.intake\.(service|web)|request\.(service|web)|request\.type\.(service|web)|request\.purchase\.service|api\.(request|asset|user))\..*" />
   </Match>
 
   <!--
@@ -27,7 +27,10 @@
   -->
   <Match>
     <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION" />
-    <Class name="com.example.workops.common.security.SecurityConfig" />
+    <Or>
+      <Class name="com.example.workops.common.security.SecurityConfig" />
+      <Class name="com.example.workops.api.config.ApiSecurityConfig" />
+    </Or>
   </Match>
 
   <!--

@@ -50,7 +50,7 @@ class RequestTypeControllerTests {
 
   @Test
   void createShowsFormWhenValidationErrors() {
-    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1);
+    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     bindingResult.rejectValue("code", "required", "入力必須");
 
@@ -64,7 +64,7 @@ class RequestTypeControllerTests {
 
   @Test
   void createRejectsDuplicateCode() {
-    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1);
+    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     when(requestTypeService.isDuplicateCodeForCreate(form.code())).thenReturn(true);
 
@@ -81,7 +81,7 @@ class RequestTypeControllerTests {
 
   @Test
   void createRejectsDuplicateCodeAsErrorResponse() {
-    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1);
+    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     when(requestTypeService.isDuplicateCodeForCreate(form.code())).thenReturn(true);
 
@@ -95,7 +95,7 @@ class RequestTypeControllerTests {
 
   @Test
   void createRedirectsAfterSuccess() {
-    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1);
+    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     RedirectAttributes redirectAttributes = new RedirectAttributesModelMap();
 
     String view =
@@ -121,7 +121,7 @@ class RequestTypeControllerTests {
 
   @Test
   void updateShowsFormWhenValidationErrors() {
-    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1);
+    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     bindingResult.rejectValue("name", "required", "入力必須");
     when(requestTypeService.findForEdit(1L)).thenReturn(requestTypeDetail(1L, "REQ01"));
@@ -137,7 +137,7 @@ class RequestTypeControllerTests {
 
   @Test
   void updateRedirectsAfterSuccess() {
-    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1);
+    RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     when(requestTypeService.findForEdit(1L)).thenReturn(requestTypeDetail(1L, "REQ01"));
     RedirectAttributes redirectAttributes = new RedirectAttributesModelMap();
@@ -179,6 +179,7 @@ class RequestTypeControllerTests {
         "申請種別",
         1,
         false,
+        false,
         LocalDateTime.of(2026, 1, 1, 9, 0),
         LocalDateTime.of(2026, 1, 1, 9, 0));
   }
@@ -189,6 +190,7 @@ class RequestTypeControllerTests {
         code,
         "申請種別",
         1,
+        false,
         false,
         LocalDateTime.of(2026, 1, 1, 9, 0),
         LocalDateTime.of(2026, 1, 1, 9, 0));

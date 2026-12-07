@@ -32,6 +32,7 @@
 		<module>asset</module>
 		<module>request</module>
 		<module>app</module>
+		<module>api</module>
 	</modules>
 	<properties>
 		<java.version>25</java.version>

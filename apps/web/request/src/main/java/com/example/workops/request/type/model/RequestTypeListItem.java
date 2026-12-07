@@ -8,6 +8,7 @@ public record RequestTypeListItem(
     String code,
     String name,
     Integer sortOrder,
+    Boolean isPurchaseRequired,
     Boolean isDeleted,
     LocalDateTime createdAt,
     LocalDateTime updatedAt) {}

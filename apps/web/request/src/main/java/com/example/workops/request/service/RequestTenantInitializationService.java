@@ -17,9 +17,9 @@ public class RequestTenantInitializationService implements TenantInitializationS
 
   private static final List<InitialRequestType> INITIAL_REQUEST_TYPES =
       List.of(
-          new InitialRequestType("EQUIPMENT_PURCHASE", "備品購入申請", 10),
-          new InitialRequestType("REPAIR_REQUEST", "修理依頼申請", 20),
-          new InitialRequestType("DISPOSAL_REQUEST", "廃棄申請", 30));
+          new InitialRequestType("EQUIPMENT_PURCHASE", "備品購入申請", 10, true),
+          new InitialRequestType("REPAIR_REQUEST", "修理依頼申請", 20, false),
+          new InitialRequestType("DISPOSAL_REQUEST", "廃棄申請", 30, false));
 
   private final RequestMapper requestMapper;
   private final RequestTypeMapper requestTypeMapper;
@@ -44,6 +44,7 @@ public class RequestTenantInitializationService implements TenantInitializationS
           requestType.code(),
           requestType.name(),
           requestType.sortOrder(),
+          requestType.purchaseRequired(),
           currentUserId,
           currentUserId);
     }
@@ -56,5 +57,6 @@ public class RequestTenantInitializationService implements TenantInitializationS
         new CompanyDataCount("申請種別", requestTypeMapper.countByCompanyId(companyId)));
   }
 
-  private record InitialRequestType(String code, String name, int sortOrder) {}
+  private record InitialRequestType(
+      String code, String name, int sortOrder, boolean purchaseRequired) {}
 }

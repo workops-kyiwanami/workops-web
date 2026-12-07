@@ -34,6 +34,7 @@ public interface RequestTypeMapper {
       @Param("code") String code,
       @Param("name") String name,
       @Param("sortOrder") Integer sortOrder,
+      @Param("purchaseRequired") boolean purchaseRequired,
       @Param("createdBy") Long createdBy,
       @Param("updatedBy") Long updatedBy);
 
@@ -42,6 +43,7 @@ public interface RequestTypeMapper {
       @Param("companyId") Long companyId,
       @Param("name") String name,
       @Param("sortOrder") Integer sortOrder,
+      @Param("purchaseRequired") boolean purchaseRequired,
       @Param("updatedBy") Long updatedBy);
 
   int logicalDeleteActiveByIdAndCompanyId(

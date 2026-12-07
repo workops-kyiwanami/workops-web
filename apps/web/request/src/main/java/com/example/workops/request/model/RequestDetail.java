@@ -19,4 +19,5 @@ public record RequestDetail(
     String reviewComment,
     LocalDateTime submittedAt,
     LocalDateTime createdAt,
-    LocalDateTime updatedAt) {}
+    LocalDateTime updatedAt,
+    String purchaseStatusName) {}

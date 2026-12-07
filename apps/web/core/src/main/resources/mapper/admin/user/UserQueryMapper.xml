@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.workops.admin.user.mapper.UserQueryMapper">
+    <resultMap id="UserCopyRowMap" type="com.example.workops.admin.user.mapper.UserQueryMapper$UserCopyRow">
+        <constructor>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="cognito_sub" javaType="java.lang.String"/>
+            <arg column="company_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findTenantUserByCognitoSub" resultMap="UserCopyRowMap">
+        SELECT
+            user_account.id AS user_id,
+            user_account.cognito_sub AS cognito_sub,
+            user_account.company_id AS company_id,
+            user_account.name AS name,
+            user_account.email AS email
+        FROM users user_account
+        WHERE user_account.cognito_sub = #{cognitoSub}
+            AND user_account.actor_type = 'TENANT'
+            AND user_account.is_deleted = FALSE
+    </select>
+
+    <select id="findPermissionSetCodesByUserId" resultType="java.lang.String">
+        SELECT permission_set.code
+        FROM user_permission_sets user_permission_set
+        INNER JOIN permission_sets permission_set
+            ON permission_set.id = user_permission_set.permission_set_id
+            AND permission_set.is_deleted = FALSE
+        WHERE user_permission_set.user_id = #{userId}
+        ORDER BY permission_set.id ASC
+    </select>
+</mapper>

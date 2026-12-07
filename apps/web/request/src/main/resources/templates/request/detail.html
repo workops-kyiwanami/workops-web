@@ -57,6 +57,11 @@
                     <span class="text-secondary" th:text="'(' + ${request.statusCode()} + ')'">(DRAFT)</span>
                 </dd>
 
+                <th:block th:if="${request.purchaseStatusName() != null}">
+                    <dt class="col-sm-3 text-secondary">購買状況</dt>
+                    <dd class="col-sm-9" th:text="${request.purchaseStatusName()}">手配待ち</dd>
+                </th:block>
+
                 <dt class="col-sm-3 text-secondary">関連資産</dt>
                 <dd class="col-sm-9" th:text="${requestAssetOption != null ? requestAssetOption.code() + ' / ' + requestAssetOption.name() + (requestAssetOption.deleted() ? '（削除済み）' : '') : '-'}">-</dd>
 

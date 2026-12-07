@@ -63,4 +63,38 @@ describe('WorkOps WebStack', () => {
       RetentionInDays: 7,
     });
   });
+
+  test('runs workops-api as its own service under /api/* with the api image', () => {
+    template.hasResourceProperties('AWS::ECS::Service', { ServiceName: 'workops-dev-api' });
+    template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+      Family: 'workops-dev-api',
+      ContainerDefinitions: [
+        Match.objectLike({
+          Name: 'api',
+          Image: Match.objectLike({ 'Fn::Sub': Match.stringLikeRegexp(stack.apiImage.assetHash) }),
+        }),
+      ],
+    });
+    template.hasResourceProperties('AWS::ElasticLoadBalancingV2::ListenerRule', {
+      Priority: 5,
+      Conditions: [{ Field: 'path-pattern', PathPatternConfig: { Values: ['/api/*'] } }],
+    });
+  });
+
+  test('lets web send approvals to the purchase queue but not receive them', () => {
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([Match.objectLike({ Action: 'sqs:SendMessage', Effect: 'Allow' })]),
+      },
+    });
+    expect(templateText).not.toContain('sqs:ReceiveMessage');
+    template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+      Family: 'workops-dev-web',
+      ContainerDefinitions: [
+        Match.objectLike({
+          Environment: Match.arrayWith([Match.objectLike({ Name: 'WORKOPS_PURCHASE_APPROVAL_QUEUE_URL' })]),
+        }),
+      ],
+    });
+  });
 });

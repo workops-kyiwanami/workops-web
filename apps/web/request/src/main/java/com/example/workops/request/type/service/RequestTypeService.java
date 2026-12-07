@@ -98,6 +98,7 @@ public class RequestTypeService {
         requestTypeForm.code(),
         requestTypeForm.name(),
         requestTypeForm.sortOrder(),
+        requestTypeForm.purchaseRequired(),
         currentUser.userId(),
         currentUser.userId());
     Long createdId = requestTypeMapper.findLastInsertId();
@@ -122,6 +123,7 @@ public class RequestTypeService {
         currentUser.companyId(),
         requestTypeForm.name(),
         requestTypeForm.sortOrder(),
+        requestTypeForm.purchaseRequired(),
         currentUser.userId());
     logSuccess(currentUser, OPERATION_REQUEST_TYPE_UPDATE, id);
   }
