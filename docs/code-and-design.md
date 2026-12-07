@@ -25,12 +25,12 @@ Webアプリは1つのSpring Bootアプリ（ECSサービス1つ）で、Maven�
 | モジュール | 持つもの | 依存してよい先 |
 |---|---|---|
 | core | 会社・部署・ユーザー・権限・認証、トップ画面とメニュー | なし |
-| asset | 資産・資産分類・資産ステータス、他モジュール向けの公開インターフェース（`asset.api`） | core |
-| request | 申請・申請種別・申請ステータス・承認 | core、asset の `asset.api` だけ |
+| asset | 資産・資産分類・資産ステータス | core |
+| request | 申請・申請種別・申請ステータス・承認 | core、asset の `AssetQueryService` と `AssetOption` だけ |
 | app | 起動クラスと設定。3つのモジュールを組み立てる | core、asset、request |
 
-- core が業務モジュールを呼ぶ箇所（会社作成時のマスタ初期値、会社管理の件数）は、core の [TenantBusinessModule](../apps/web/core/src/main/java/com/example/workops/admin/company/spi/TenantBusinessModule.java) を asset と request が実装します。
-- request から asset への依存が `asset.api` に限られることは、[RequestModuleDependencyTests](../apps/web/request/src/test/java/com/example/workops/request/RequestModuleDependencyTests.java) で検査します。
+- core が業務モジュールを呼ぶ箇所（会社作成時のマスタ初期値、会社管理の件数）は、core の [TenantInitializationService](../apps/web/core/src/main/java/com/example/workops/admin/company/service/TenantInitializationService.java) を asset と request が実装します。
+- request から asset への依存が `AssetQueryService` と `AssetOption` に限られることは、[RequestModuleDependencyTests](../apps/web/request/src/test/java/com/example/workops/request/RequestModuleDependencyTests.java) で検査します。
 - テーブルの持ち主は [DB定義](https://github.com/workops-kyiwanami/workops-db/blob/dev/docs/database-schema.md) のテーブル一覧にあります。
 
 ## 構成と設計理由

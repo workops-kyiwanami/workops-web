@@ -2,10 +2,10 @@ package com.example.workops.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.workops.asset.category.mapper.AssetCategoryMapper;
 import com.example.workops.asset.form.AssetSearchForm;
 import com.example.workops.asset.mapper.AssetMapper;
 import com.example.workops.asset.model.AssetDetail;
-import com.example.workops.asset.category.mapper.AssetCategoryMasterMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -14,7 +14,7 @@ class AssetMapperIntegrationTests extends MapperIntegrationTestBase {
 
   @Autowired private AssetMapper assetMapper;
 
-  @Autowired private AssetCategoryMasterMapper assetCategoryMasterMapper;
+  @Autowired private AssetCategoryMapper assetCategoryMapper;
 
   @Test
   void assetMapperCreatesFindsFiltersAndUpdatesAssetInsideCompanyBoundary() {
@@ -62,18 +62,18 @@ class AssetMapperIntegrationTests extends MapperIntegrationTestBase {
   void assetMapperShowsParentAssetWhenAssetCategoryIsDeletedAndExcludesItFromOptions() {
     Long assetId = createAsset(2L, "KTHM-M8-DELETED-CATEGORY", "M8削除済み分類資産");
 
-    assetCategoryMasterMapper.logicalDeleteActiveByIdAndCompanyId(2L, 1L, 3L);
+    assetCategoryMapper.logicalDeleteActiveByIdAndCompanyId(2L, 1L, 3L);
 
     AssetDetail detail = assetMapper.findDetailByIdAndCompanyId(assetId, 1L).orElseThrow();
-    assertThat(detail.assetCategoryValueId()).isEqualTo(2L);
-    assertThat(detail.assetCategoryValueIsDeleted()).isTrue();
+    assertThat(detail.assetCategoryId()).isEqualTo(2L);
+    assertThat(detail.assetCategoryIsDeleted()).isTrue();
     assertThat(assetMapper.findAssetCategoryOptionsByCompanyId(1L))
         .noneSatisfy(option -> assertThat(option.id()).isEqualTo(2L));
     assertThat(assetMapper.existsAssetCategoryByIdAndCompanyId(2L, 1L)).isFalse();
   }
 
-  private Long createAsset(Long assetCategoryValueId, String code, String name) {
-    assetMapper.insertAsset(1L, assetCategoryValueId, 2L, code, name, "AVAILABLE", "M8備考", 2L, 2L);
+  private Long createAsset(Long assetCategoryId, String code, String name) {
+    assetMapper.insertAsset(1L, assetCategoryId, 2L, code, name, "AVAILABLE", "M8備考", 2L, 2L);
     return assetMapper.findLastInsertId();
   }
 

@@ -16,10 +16,9 @@ import com.example.workops.admin.company.form.CompanyEditForm;
 import com.example.workops.admin.company.form.CompanyForm;
 import com.example.workops.admin.company.form.CompanySearchForm;
 import com.example.workops.admin.company.mapper.CompanyAdminMapper;
+import com.example.workops.admin.company.model.CompanyDataCount;
 import com.example.workops.admin.company.model.CompanyDetail;
 import com.example.workops.admin.company.model.CompanyListItem;
-import com.example.workops.admin.company.spi.BusinessDataCount;
-import com.example.workops.admin.company.spi.TenantBusinessModule;
 import com.example.workops.admin.user.service.UserAdminService;
 import com.example.workops.common.logging.OperationLogRecord;
 import com.example.workops.common.logging.OperationLogger;
@@ -64,18 +63,18 @@ class CompanyAdminServiceTests {
   @Autowired private UserAdminService userAdminService;
 
   @Autowired
-  @Qualifier("requestModule")
-  private TenantBusinessModule requestModule;
+  @Qualifier("requestTenantInitializationService")
+  private TenantInitializationService requestTenantInitializationService;
 
   @Autowired
-  @Qualifier("assetModule")
-  private TenantBusinessModule assetModule;
+  @Qualifier("assetTenantInitializationService")
+  private TenantInitializationService assetTenantInitializationService;
 
   @BeforeEach
   void setUp() {
-    reset(companyAdminMapper, operationLogger, userAdminService, requestModule, assetModule);
-    when(requestModule.displayOrder()).thenReturn(10);
-    when(assetModule.displayOrder()).thenReturn(20);
+    reset(companyAdminMapper, operationLogger, userAdminService, requestTenantInitializationService, assetTenantInitializationService);
+    when(requestTenantInitializationService.sortOrder()).thenReturn(10);
+    when(assetTenantInitializationService.sortOrder()).thenReturn(20);
     SecurityContextHolder.clearContext();
   }
 
@@ -109,23 +108,23 @@ class CompanyAdminServiceTests {
   }
 
   @Test
-  void businessDataCountsFollowModuleDisplayOrder() {
+  void companyDataCountsFollowSortOrder() {
     signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
-    when(requestModule.countByCompanyId(1L))
+    when(requestTenantInitializationService.countByCompanyId(1L))
         .thenReturn(
-            List.of(new BusinessDataCount("申請", 2L), new BusinessDataCount("申請種別", 3L)));
-    when(assetModule.countByCompanyId(1L))
-        .thenReturn(List.of(new BusinessDataCount("資産", 3L), new BusinessDataCount("資産分類", 6L)));
+            List.of(new CompanyDataCount("申請", 2L), new CompanyDataCount("申請種別", 3L)));
+    when(assetTenantInitializationService.countByCompanyId(1L))
+        .thenReturn(List.of(new CompanyDataCount("資産", 3L), new CompanyDataCount("資産分類", 6L)));
 
-    List<BusinessDataCount> counts = companyAdminService.findBusinessDataCounts(1L);
-    Map<Long, List<BusinessDataCount>> countsByCompany =
-        companyAdminService.findBusinessDataCounts(List.of(companyListItem()));
+    List<CompanyDataCount> counts = companyAdminService.findCompanyDataCounts(1L);
+    Map<Long, List<CompanyDataCount>> countsByCompany =
+        companyAdminService.findCompanyDataCounts(List.of(companyListItem()));
 
     assertThat(counts)
-        .extracting(BusinessDataCount::label)
+        .extracting(CompanyDataCount::label)
         .containsExactly("申請", "申請種別", "資産", "資産分類");
     assertThat(countsByCompany).containsEntry(1L, counts);
-    assertThat(BusinessDataCount.summary(counts))
+    assertThat(CompanyDataCount.format(counts))
         .isEqualTo("申請 2 件、申請種別 3 件、資産 3 件、資産分類 6 件");
   }
 
@@ -201,8 +200,8 @@ class CompanyAdminServiceTests {
     companyAdminService.deleteCompany(1L);
 
     verify(companyAdminMapper).logicalDeleteActiveCompanyById(1L, PLATFORM_USER_ID);
-    verify(requestModule, never()).initializeTenant(any(), any());
-    verify(assetModule, never()).initializeTenant(any(), any());
+    verify(requestTenantInitializationService, never()).initializeTenant(any(), any());
+    verify(assetTenantInitializationService, never()).initializeTenant(any(), any());
     assertSuccessLog("COMPANY_DELETE", 1L);
   }
 
@@ -226,7 +225,7 @@ class CompanyAdminServiceTests {
   }
 
   @Test
-  void platformAdminCanCreateCompanyAndInitializeTenantMasterValues() {
+  void platformAdminCanCreateCompanyAndInitializeTenantMasters() {
     signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
     when(companyAdminMapper.existsCompanyCode("NEW_COMPANY")).thenReturn(false);
     when(companyAdminMapper.findLastInsertId()).thenReturn(CREATED_COMPANY_ID);
@@ -236,9 +235,9 @@ class CompanyAdminServiceTests {
     assertThat(createdCompanyId).isEqualTo(CREATED_COMPANY_ID);
     verify(companyAdminMapper)
         .insertCompany("NEW_COMPANY", "新会社", PLATFORM_USER_ID, PLATFORM_USER_ID);
-    InOrder initializationOrder = inOrder(requestModule, assetModule);
-    initializationOrder.verify(requestModule).initializeTenant(CREATED_COMPANY_ID, PLATFORM_USER_ID);
-    initializationOrder.verify(assetModule).initializeTenant(CREATED_COMPANY_ID, PLATFORM_USER_ID);
+    InOrder initializationOrder = inOrder(requestTenantInitializationService, assetTenantInitializationService);
+    initializationOrder.verify(requestTenantInitializationService).initializeTenant(CREATED_COMPANY_ID, PLATFORM_USER_ID);
+    initializationOrder.verify(assetTenantInitializationService).initializeTenant(CREATED_COMPANY_ID, PLATFORM_USER_ID);
     verify(userAdminService)
         .createInitialTenantManager(
             CREATED_COMPANY_ID, "initial-manager", "初期 管理者", "initial-manager@example.local");
@@ -246,7 +245,7 @@ class CompanyAdminServiceTests {
   }
 
   @Test
-  void duplicateCompanyCodeIsRejectedBeforeCompanyInsertAndModuleInitialization() {
+  void duplicateCompanyCodeIsRejectedBeforeCompanyInsertAndTenantInitialization() {
     signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
     when(companyAdminMapper.existsCompanyCode("NEW_COMPANY")).thenReturn(true);
 
@@ -256,26 +255,26 @@ class CompanyAdminServiceTests {
             exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     verify(companyAdminMapper, never())
         .insertCompany("NEW_COMPANY", "新会社", PLATFORM_USER_ID, PLATFORM_USER_ID);
-    verify(requestModule, never()).initializeTenant(any(), any());
-    verify(assetModule, never()).initializeTenant(any(), any());
+    verify(requestTenantInitializationService, never()).initializeTenant(any(), any());
+    verify(assetTenantInitializationService, never()).initializeTenant(any(), any());
     verifyNoInteractions(userAdminService);
     assertRejectedLog();
   }
 
   @Test
-  void moduleInitializationFailureStopsCompanyCreate() {
+  void tenantInitializationFailureStopsCompanyCreate() {
     signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
     when(companyAdminMapper.existsCompanyCode("NEW_COMPANY")).thenReturn(false);
     when(companyAdminMapper.findLastInsertId()).thenReturn(CREATED_COMPANY_ID);
     doThrow(new IllegalStateException("初期値を入れられません。"))
-        .when(requestModule)
+        .when(requestTenantInitializationService)
         .initializeTenant(CREATED_COMPANY_ID, PLATFORM_USER_ID);
 
     assertThatThrownBy(() -> companyAdminService.create(companyForm()))
         .isInstanceOf(IllegalStateException.class);
     verify(companyAdminMapper)
         .insertCompany("NEW_COMPANY", "新会社", PLATFORM_USER_ID, PLATFORM_USER_ID);
-    verify(assetModule, never()).initializeTenant(any(), any());
+    verify(assetTenantInitializationService, never()).initializeTenant(any(), any());
     verifyNoInteractions(userAdminService);
     verifyNoInteractions(operationLogger);
   }
@@ -430,13 +429,13 @@ class CompanyAdminServiceTests {
     }
 
     @Bean
-    TenantBusinessModule requestModule() {
-      return mock(TenantBusinessModule.class);
+    TenantInitializationService requestTenantInitializationService() {
+      return mock(TenantInitializationService.class);
     }
 
     @Bean
-    TenantBusinessModule assetModule() {
-      return mock(TenantBusinessModule.class);
+    TenantInitializationService assetTenantInitializationService() {
+      return mock(TenantInitializationService.class);
     }
 
     @Bean
@@ -449,7 +448,7 @@ class CompanyAdminServiceTests {
       return new CompanyAdminService(
           currentUserProvider,
           companyAdminMapper,
-          List.of(assetModule(), requestModule()),
+          List.of(assetTenantInitializationService(), requestTenantInitializationService()),
           userAdminService,
           operationLogger);
     }

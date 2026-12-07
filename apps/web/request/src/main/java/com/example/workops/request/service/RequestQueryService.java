@@ -1,7 +1,7 @@
 package com.example.workops.request.service;
 
-import com.example.workops.asset.api.AssetLookup;
-import com.example.workops.asset.api.AssetSummary;
+import com.example.workops.asset.model.AssetOption;
+import com.example.workops.asset.service.AssetQueryService;
 import com.example.workops.common.security.CurrentUserProvider;
 import com.example.workops.common.security.LoginUserContext;
 import com.example.workops.common.security.PermissionSetCode;
@@ -30,15 +30,15 @@ public class RequestQueryService {
 
   private final CurrentUserProvider currentUserProvider;
   private final RequestMapper requestMapper;
-  private final AssetLookup assetLookup;
+  private final AssetQueryService assetQueryService;
 
   public RequestQueryService(
       CurrentUserProvider currentUserProvider,
       RequestMapper requestMapper,
-      AssetLookup assetLookup) {
+      AssetQueryService assetQueryService) {
     this.currentUserProvider = currentUserProvider;
     this.requestMapper = requestMapper;
-    this.assetLookup = assetLookup;
+    this.assetQueryService = assetQueryService;
   }
 
   /**
@@ -80,20 +80,20 @@ public class RequestQueryService {
    *
    * @return 現在ユーザーの会社に属する資産選択肢
    */
-  public List<AssetSummary> findAssetOptions() {
+  public List<AssetOption> findAssetOptions() {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
-    return assetLookup.findSelectableAssets(currentUser.companyId());
+    return assetQueryService.findAssetOptions(currentUser.companyId());
   }
 
   /**
    * 申請一覧に紐づく資産を、論理削除済みも含めて取得する。
    *
    * @param requests 申請一覧
-   * @return 資産IDをキーにした資産の要約
+   * @return 資産IDをキーにした資産
    */
-  public Map<Long, AssetSummary> findLinkedAssets(List<RequestListItem> requests) {
+  public Map<Long, AssetOption> findRequestAssetOptions(List<RequestListItem> requests) {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
-    return assetLookup.findByIds(
+    return assetQueryService.findAssetOptionsByIds(
         currentUser.companyId(), requests.stream().map(RequestListItem::assetId).toList());
   }
 
@@ -103,13 +103,13 @@ public class RequestQueryService {
    * @param requestDetail 申請詳細
    * @return 紐づく資産。紐づけがない場合はnull
    */
-  public AssetSummary findLinkedAsset(RequestDetail requestDetail) {
+  public AssetOption findRequestAssetOption(RequestDetail requestDetail) {
     if (requestDetail.assetId() == null) {
       return null;
     }
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
-    return assetLookup
-        .findByIds(currentUser.companyId(), List.of(requestDetail.assetId()))
+    return assetQueryService
+        .findAssetOptionsByIds(currentUser.companyId(), List.of(requestDetail.assetId()))
         .get(requestDetail.assetId());
   }
 

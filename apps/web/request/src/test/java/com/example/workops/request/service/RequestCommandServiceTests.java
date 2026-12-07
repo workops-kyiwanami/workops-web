@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.example.workops.asset.api.AssetLookup;
+import com.example.workops.asset.service.AssetQueryService;
 import com.example.workops.common.logging.OperationLogRecord;
 import com.example.workops.common.logging.OperationLogger;
 import com.example.workops.common.security.CurrentUserProvider;
@@ -54,13 +54,13 @@ class RequestCommandServiceTests {
 
   @Autowired private RequestMapper requestMapper;
 
-  @Autowired private AssetLookup assetLookup;
+  @Autowired private AssetQueryService assetQueryService;
 
   @Autowired private OperationLogger operationLogger;
 
   @BeforeEach
   void setUp() {
-    reset(requestMapper, assetLookup, operationLogger);
+    reset(requestMapper, assetQueryService, operationLogger);
     SecurityContextHolder.clearContext();
   }
 
@@ -416,7 +416,7 @@ class RequestCommandServiceTests {
         .thenReturn(Optional.of(requestDetail(REQUEST_ID, REQUESTER_USER_ID, "DRAFT", null)));
     when(requestMapper.existsRequestTypeByIdAndCompanyId(REQUEST_TYPE_VALUE_ID, COMPANY_ID))
         .thenReturn(true);
-    when(assetLookup.existsSelectableAsset(assetId, COMPANY_ID))
+    when(assetQueryService.existsSelectableAsset(assetId, COMPANY_ID))
         .thenReturn(false);
 
     assertThatThrownBy(
@@ -694,8 +694,8 @@ class RequestCommandServiceTests {
     }
 
     @Bean
-    AssetLookup assetLookup() {
-      return mock(AssetLookup.class);
+    AssetQueryService assetQueryService() {
+      return mock(AssetQueryService.class);
     }
 
     @Bean
@@ -707,10 +707,10 @@ class RequestCommandServiceTests {
     RequestCommandService requestCommandService(
         CurrentUserProvider currentUserProvider,
         RequestMapper requestMapper,
-        AssetLookup assetLookup,
+        AssetQueryService assetQueryService,
         OperationLogger operationLogger) {
       return new RequestCommandService(
-          currentUserProvider, requestMapper, assetLookup, operationLogger);
+          currentUserProvider, requestMapper, assetQueryService, operationLogger);
     }
   }
 }

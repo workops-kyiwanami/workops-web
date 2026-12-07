@@ -3,10 +3,10 @@ package com.example.workops.admin.company.web;
 import com.example.workops.admin.company.form.CompanyEditForm;
 import com.example.workops.admin.company.form.CompanyForm;
 import com.example.workops.admin.company.form.CompanySearchForm;
+import com.example.workops.admin.company.model.CompanyDataCount;
 import com.example.workops.admin.company.model.CompanyDetail;
 import com.example.workops.admin.company.model.CompanyListItem;
 import com.example.workops.admin.company.service.CompanyAdminService;
-import com.example.workops.admin.company.spi.BusinessDataCount;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -38,14 +38,14 @@ public class CompanyAdminController {
       @ModelAttribute("companySearchForm") CompanySearchForm companySearchForm, Model model) {
     List<CompanyListItem> companies = companyAdminService.findCompanies(companySearchForm);
     model.addAttribute("companies", companies);
-    Map<Long, List<BusinessDataCount>> businessDataCounts =
-        companyAdminService.findBusinessDataCounts(companies);
-    model.addAttribute("businessDataCounts", businessDataCounts);
+    Map<Long, List<CompanyDataCount>> companyDataCounts =
+        companyAdminService.findCompanyDataCounts(companies);
+    model.addAttribute("companyDataCounts", companyDataCounts);
     model.addAttribute(
-        "businessDataLabels",
-        businessDataCounts.values().stream()
+        "companyDataLabels",
+        companyDataCounts.values().stream()
             .findFirst()
-            .map(counts -> counts.stream().map(BusinessDataCount::label).toList())
+            .map(counts -> counts.stream().map(CompanyDataCount::label).toList())
             .orElse(List.of()));
     return "admin/company/company-list";
   }
@@ -55,10 +55,10 @@ public class CompanyAdminController {
   public String detail(@PathVariable Long companyId, Model model) {
     CompanyDetail company = companyAdminService.findCompanyDetail(companyId);
     model.addAttribute("company", company);
-    List<BusinessDataCount> businessDataCounts =
-        companyAdminService.findBusinessDataCounts(companyId);
-    model.addAttribute("businessDataCounts", businessDataCounts);
-    model.addAttribute("businessDataSummary", BusinessDataCount.summary(businessDataCounts));
+    List<CompanyDataCount> companyDataCounts =
+        companyAdminService.findCompanyDataCounts(companyId);
+    model.addAttribute("companyDataCounts", companyDataCounts);
+    model.addAttribute("companyDataCountText", CompanyDataCount.format(companyDataCounts));
     return "admin/company/company-detail";
   }
 
@@ -132,10 +132,10 @@ public class CompanyAdminController {
   private void prepareEditModel(Model model, Long companyId, CompanyEditForm companyEditForm) {
     CompanyDetail company = companyAdminService.findCompanyDetail(companyId);
     model.addAttribute("company", company);
-    List<BusinessDataCount> businessDataCounts =
-        companyAdminService.findBusinessDataCounts(companyId);
-    model.addAttribute("businessDataCounts", businessDataCounts);
-    model.addAttribute("businessDataSummary", BusinessDataCount.summary(businessDataCounts));
+    List<CompanyDataCount> companyDataCounts =
+        companyAdminService.findCompanyDataCounts(companyId);
+    model.addAttribute("companyDataCounts", companyDataCounts);
+    model.addAttribute("companyDataCountText", CompanyDataCount.format(companyDataCounts));
     model.addAttribute("companyEditForm", companyEditForm);
     model.addAttribute("formAction", "/admin/companies/" + companyId + "/edit");
     model.addAttribute("cancelHref", "/admin/companies/" + companyId);

@@ -1,11 +1,11 @@
 package com.example.workops.asset.mapper;
 
-import com.example.workops.asset.api.AssetSummary;
 import com.example.workops.asset.form.AssetSearchForm;
 import com.example.workops.asset.model.AssetCategoryOption;
 import com.example.workops.asset.model.AssetDepartmentOption;
 import com.example.workops.asset.model.AssetDetail;
 import com.example.workops.asset.model.AssetListItem;
+import com.example.workops.asset.model.AssetOption;
 import com.example.workops.asset.model.AssetStatusOption;
 import java.util.Collection;
 import java.util.List;
@@ -31,7 +31,7 @@ public interface AssetMapper {
   List<AssetStatusOption> findStatusOptions();
 
   boolean existsAssetCategoryByIdAndCompanyId(
-      @Param("assetCategoryValueId") Long assetCategoryValueId, @Param("companyId") Long companyId);
+      @Param("assetCategoryId") Long assetCategoryId, @Param("companyId") Long companyId);
 
   boolean existsDepartmentByIdAndCompanyId(
       @Param("departmentId") Long departmentId, @Param("companyId") Long companyId);
@@ -46,7 +46,7 @@ public interface AssetMapper {
 
   int insertAsset(
       @Param("companyId") Long companyId,
-      @Param("assetCategoryValueId") Long assetCategoryValueId,
+      @Param("assetCategoryId") Long assetCategoryId,
       @Param("departmentId") Long departmentId,
       @Param("code") String code,
       @Param("name") String name,
@@ -55,12 +55,12 @@ public interface AssetMapper {
       @Param("createdBy") Long createdBy,
       @Param("updatedBy") Long updatedBy);
 
-  List<AssetSummary> findSelectableSummariesByCompanyId(@Param("companyId") Long companyId);
+  List<AssetOption> findSelectableAssetOptionsByCompanyId(@Param("companyId") Long companyId);
 
   boolean existsSelectableAssetByIdAndCompanyId(
       @Param("assetId") Long assetId, @Param("companyId") Long companyId);
 
-  List<AssetSummary> findSummariesByIdsAndCompanyId(
+  List<AssetOption> findAssetOptionsByIdsAndCompanyId(
       @Param("companyId") Long companyId, @Param("assetIds") Collection<Long> assetIds);
 
   long countByCompanyId(@Param("companyId") Long companyId);
@@ -70,7 +70,7 @@ public interface AssetMapper {
   int updateAssetByIdAndCompanyId(
       @Param("id") Long id,
       @Param("companyId") Long companyId,
-      @Param("assetCategoryValueId") Long assetCategoryValueId,
+      @Param("assetCategoryId") Long assetCategoryId,
       @Param("departmentId") Long departmentId,
       @Param("code") String code,
       @Param("name") String name,

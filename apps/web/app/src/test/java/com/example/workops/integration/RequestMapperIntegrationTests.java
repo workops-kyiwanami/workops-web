@@ -2,11 +2,11 @@ package com.example.workops.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.workops.asset.api.AssetLookup;
 import com.example.workops.asset.mapper.AssetMapper;
-import com.example.workops.request.type.mapper.RequestTypeMasterMapper;
+import com.example.workops.asset.service.AssetQueryService;
 import com.example.workops.request.mapper.RequestMapper;
 import com.example.workops.request.model.RequestDetail;
+import com.example.workops.request.type.mapper.RequestTypeMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,9 +19,9 @@ class RequestMapperIntegrationTests extends MapperIntegrationTestBase {
 
   @Autowired private AssetMapper assetMapper;
 
-  @Autowired private AssetLookup assetLookup;
+  @Autowired private AssetQueryService assetQueryService;
 
-  @Autowired private RequestTypeMasterMapper requestTypeMasterMapper;
+  @Autowired private RequestTypeMapper requestTypeMapper;
 
   @Test
   void requestMapperCreatesFindsAndSubmitsRequestInsideCompanyBoundary() {
@@ -65,11 +65,11 @@ class RequestMapperIntegrationTests extends MapperIntegrationTestBase {
 
     RequestDetail detail = requestMapper.findDetailByIdAndCompanyId(requestId, 1L).orElseThrow();
     assertThat(detail.assetId()).isEqualTo(assetId);
-    assertThat(assetLookup.findByIds(1L, List.of(assetId)).get(assetId).deleted()).isTrue();
-    assertThat(assetLookup.findByIds(2L, List.of(assetId))).isEmpty();
-    assertThat(assetLookup.findSelectableAssets(1L))
+    assertThat(assetQueryService.findAssetOptionsByIds(1L, List.of(assetId)).get(assetId).deleted()).isTrue();
+    assertThat(assetQueryService.findAssetOptionsByIds(2L, List.of(assetId))).isEmpty();
+    assertThat(assetQueryService.findAssetOptions(1L))
         .noneSatisfy(option -> assertThat(option.id()).isEqualTo(assetId));
-    assertThat(assetLookup.existsSelectableAsset(assetId, 1L)).isFalse();
+    assertThat(assetQueryService.existsSelectableAsset(assetId, 1L)).isFalse();
   }
 
   @Test
@@ -77,11 +77,11 @@ class RequestMapperIntegrationTests extends MapperIntegrationTestBase {
     requestMapper.insertDraft(1L, 2L, null, 2L, "削除済み申請種別参照申請", "削除済み申請種別参照申請内容", 2L, 2L);
     Long requestId = requestMapper.findLastInsertId();
 
-    requestTypeMasterMapper.logicalDeleteActiveByIdAndCompanyId(2L, 1L, 3L);
+    requestTypeMapper.logicalDeleteActiveByIdAndCompanyId(2L, 1L, 3L);
 
     RequestDetail detail = requestMapper.findDetailByIdAndCompanyId(requestId, 1L).orElseThrow();
-    assertThat(detail.requestTypeValueId()).isEqualTo(2L);
-    assertThat(detail.requestTypeValueIsDeleted()).isTrue();
+    assertThat(detail.requestTypeId()).isEqualTo(2L);
+    assertThat(detail.requestTypeIsDeleted()).isTrue();
     assertThat(requestMapper.findRequestTypeOptionsByCompanyId(1L))
         .noneSatisfy(option -> assertThat(option.id()).isEqualTo(2L));
     assertThat(requestMapper.existsRequestTypeByIdAndCompanyId(2L, 1L)).isFalse();

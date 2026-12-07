@@ -1,0 +1,13 @@
+package com.example.workops.asset.category.model;
+
+import java.time.LocalDateTime;
+
+/** 資産分類マスタ編集操作で扱う資産分類の詳細。 */
+public record AssetCategoryDetail(
+    Long id,
+    String code,
+    String name,
+    Integer sortOrder,
+    Boolean isDeleted,
+    LocalDateTime createdAt,
+    LocalDateTime updatedAt) {}

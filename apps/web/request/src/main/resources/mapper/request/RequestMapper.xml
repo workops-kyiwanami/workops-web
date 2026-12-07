@@ -8,10 +8,10 @@
             <arg column="id" javaType="java.lang.Long"/>
             <arg column="requester_name" javaType="java.lang.String"/>
             <arg column="asset_id" javaType="java.lang.Long"/>
-            <arg column="request_type_value_id" javaType="java.lang.Long"/>
+            <arg column="request_type_id" javaType="java.lang.Long"/>
             <arg column="request_type_code" javaType="java.lang.String"/>
             <arg column="request_type_name" javaType="java.lang.String"/>
-            <arg column="request_type_value_is_deleted" javaType="java.lang.Boolean"/>
+            <arg column="request_type_is_deleted" javaType="java.lang.Boolean"/>
             <arg column="status_code" javaType="java.lang.String"/>
             <arg column="status_name" javaType="java.lang.String"/>
             <arg column="title" javaType="java.lang.String"/>
@@ -27,10 +27,10 @@
             <arg column="requester_user_id" javaType="java.lang.Long"/>
             <arg column="asset_id" javaType="java.lang.Long"/>
             <arg column="requester_name" javaType="java.lang.String"/>
-            <arg column="request_type_value_id" javaType="java.lang.Long"/>
+            <arg column="request_type_id" javaType="java.lang.Long"/>
             <arg column="request_type_code" javaType="java.lang.String"/>
             <arg column="request_type_name" javaType="java.lang.String"/>
-            <arg column="request_type_value_is_deleted" javaType="java.lang.Boolean"/>
+            <arg column="request_type_is_deleted" javaType="java.lang.Boolean"/>
             <arg column="status_code" javaType="java.lang.String"/>
             <arg column="status_name" javaType="java.lang.String"/>
             <arg column="title" javaType="java.lang.String"/>
@@ -55,10 +55,10 @@
         r.requester_user_id AS requester_user_id,
         r.asset_id AS asset_id,
         requester.name AS requester_name,
-        r.request_type_value_id AS request_type_value_id,
+        r.request_type_id AS request_type_id,
         request_type.code AS request_type_code,
         request_type.name AS request_type_name,
-        request_type.is_deleted AS request_type_value_is_deleted,
+        request_type.is_deleted AS request_type_is_deleted,
         r.status_code AS status_code,
         request_status.name AS status_name,
         r.title AS title,
@@ -74,10 +74,10 @@
             r.id AS id,
             requester.name AS requester_name,
             r.asset_id AS asset_id,
-            r.request_type_value_id AS request_type_value_id,
+            r.request_type_id AS request_type_id,
             request_type.code AS request_type_code,
             request_type.name AS request_type_name,
-            request_type.is_deleted AS request_type_value_is_deleted,
+            request_type.is_deleted AS request_type_is_deleted,
             r.status_code AS status_code,
             request_status.name AS status_name,
             r.title AS title,
@@ -91,7 +91,7 @@
             AND requester.is_deleted = FALSE
         INNER JOIN request_types request_type
             ON request_type.company_id = r.company_id
-            AND request_type.id = r.request_type_value_id
+            AND request_type.id = r.request_type_id
         INNER JOIN request_statuses request_status
             ON request_status.code = r.status_code
             AND request_status.is_deleted = FALSE
@@ -109,7 +109,7 @@
             AND requester.is_deleted = FALSE
         INNER JOIN request_types request_type
             ON request_type.company_id = r.company_id
-            AND request_type.id = r.request_type_value_id
+            AND request_type.id = r.request_type_id
         INNER JOIN request_statuses request_status
             ON request_status.code = r.status_code
             AND request_status.is_deleted = FALSE
@@ -134,7 +134,7 @@
             FROM request_types request_type
             WHERE request_type.company_id = #{companyId}
                 AND request_type.is_deleted = FALSE
-                AND request_type.id = #{requestTypeValueId}
+                AND request_type.id = #{requestTypeId}
         )
     </select>
 
@@ -143,7 +143,7 @@
             company_id,
             requester_user_id,
             asset_id,
-            request_type_value_id,
+            request_type_id,
             status_code,
             title,
             content,
@@ -155,7 +155,7 @@
             #{companyId},
             #{requesterUserId},
             #{assetId},
-            #{requestTypeValueId},
+            #{requestTypeId},
             'DRAFT',
             #{title},
             #{content},
@@ -179,7 +179,7 @@
     <update id="updateDraftByIdAndCompanyId">
         UPDATE requests
         SET asset_id = #{assetId},
-            request_type_value_id = #{requestTypeValueId},
+            request_type_id = #{requestTypeId},
             title = #{title},
             content = #{content},
             updated_by = #{updatedBy}

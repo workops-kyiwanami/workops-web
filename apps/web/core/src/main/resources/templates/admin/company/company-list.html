@@ -50,7 +50,7 @@
                         <th scope="col">名称</th>
                         <th scope="col">部署</th>
                         <th scope="col">ユーザー</th>
-                        <th scope="col" th:each="label : ${businessDataLabels}" th:text="${label}">申請</th>
+                        <th scope="col" th:each="label : ${companyDataLabels}" th:text="${label}">申請</th>
                         <th scope="col">状態</th>
                         <th scope="col">更新日時</th>
                         <th scope="col">操作</th>
@@ -63,7 +63,7 @@
                         <td th:text="${company.name()}">北浜精密機器株式会社</td>
                         <td th:text="${company.departmentCount()}">4</td>
                         <td th:text="${company.userCount()}">3</td>
-                        <td th:each="count : ${businessDataCounts.get(company.id())}" th:text="${count.count()}">2</td>
+                        <td th:each="count : ${companyDataCounts.get(company.id())}" th:text="${count.count()}">2</td>
                         <td>
                             <span th:if="${company.isDeleted()}" class="badge text-bg-secondary">削除済み</span>
                             <span th:unless="${company.isDeleted()}" class="badge text-bg-success">有効</span>

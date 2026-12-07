@@ -8,7 +8,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.workops.asset.api.AssetLookup;
+import com.example.workops.asset.service.AssetQueryService;
 import com.example.workops.common.logging.OperationLogger;
 import com.example.workops.common.security.CurrentUserProvider;
 import com.example.workops.common.security.LoginUserContext;
@@ -47,13 +47,13 @@ class RequestAssetLinkServiceTests {
 
   @Autowired private RequestMapper requestMapper;
 
-  @Autowired private AssetLookup assetLookup;
+  @Autowired private AssetQueryService assetQueryService;
 
   @Autowired private OperationLogger operationLogger;
 
   @BeforeEach
   void setUp() {
-    reset(requestMapper, assetLookup, operationLogger);
+    reset(requestMapper, assetQueryService, operationLogger);
     SecurityContextHolder.clearContext();
   }
 
@@ -74,7 +74,7 @@ class RequestAssetLinkServiceTests {
             new RequestForm(REQUEST_TYPE_VALUE_ID, null, "購入申請", "申請内容"));
 
     assertThat(createdId).isEqualTo(200L);
-    verify(assetLookup, never()).existsSelectableAsset(null, COMPANY_ID);
+    verify(assetQueryService, never()).existsSelectableAsset(null, COMPANY_ID);
     verify(requestMapper)
         .insertDraft(
             COMPANY_ID,
@@ -92,7 +92,7 @@ class RequestAssetLinkServiceTests {
     signIn(REQUESTER_USER_ID, COMPANY_ID, permission("REQUEST_EDITOR", "編集者"));
     when(requestMapper.existsRequestTypeByIdAndCompanyId(REQUEST_TYPE_VALUE_ID, COMPANY_ID))
         .thenReturn(true);
-    when(assetLookup.existsSelectableAsset(ASSET_ID, COMPANY_ID))
+    when(assetQueryService.existsSelectableAsset(ASSET_ID, COMPANY_ID))
         .thenReturn(true);
     when(requestMapper.findLastInsertId()).thenReturn(201L);
 
@@ -120,7 +120,7 @@ class RequestAssetLinkServiceTests {
         .thenReturn(Optional.of(requestDetail(REQUEST_ID, REQUESTER_USER_ID, "DRAFT")));
     when(requestMapper.existsRequestTypeByIdAndCompanyId(REQUEST_TYPE_VALUE_ID, COMPANY_ID))
         .thenReturn(true);
-    when(assetLookup.existsSelectableAsset(ASSET_ID, COMPANY_ID))
+    when(assetQueryService.existsSelectableAsset(ASSET_ID, COMPANY_ID))
         .thenReturn(true);
 
     requestCommandService.updateDraft(
@@ -149,7 +149,7 @@ class RequestAssetLinkServiceTests {
     requestCommandService.updateDraft(
         REQUEST_ID, new RequestForm(REQUEST_TYPE_VALUE_ID, null, "修理申請", "修理内容"));
 
-    verify(assetLookup, never()).existsSelectableAsset(null, COMPANY_ID);
+    verify(assetQueryService, never()).existsSelectableAsset(null, COMPANY_ID);
     verify(requestMapper)
         .updateDraftByIdAndCompanyId(
             REQUEST_ID,
@@ -167,7 +167,7 @@ class RequestAssetLinkServiceTests {
     signIn(REQUESTER_USER_ID, COMPANY_ID, permission("REQUEST_EDITOR", "編集者"));
     when(requestMapper.existsRequestTypeByIdAndCompanyId(REQUEST_TYPE_VALUE_ID, COMPANY_ID))
         .thenReturn(true);
-    when(assetLookup.existsSelectableAsset(ASSET_ID, COMPANY_ID))
+    when(assetQueryService.existsSelectableAsset(ASSET_ID, COMPANY_ID))
         .thenReturn(false);
 
     assertThatThrownBy(
@@ -186,7 +186,7 @@ class RequestAssetLinkServiceTests {
         .thenReturn(Optional.of(requestDetail(REQUEST_ID, REQUESTER_USER_ID, "DRAFT")));
     when(requestMapper.existsRequestTypeByIdAndCompanyId(REQUEST_TYPE_VALUE_ID, COMPANY_ID))
         .thenReturn(true);
-    when(assetLookup.existsSelectableAsset(ASSET_ID, COMPANY_ID))
+    when(assetQueryService.existsSelectableAsset(ASSET_ID, COMPANY_ID))
         .thenReturn(false);
 
     assertThatThrownBy(
@@ -206,7 +206,7 @@ class RequestAssetLinkServiceTests {
 
     requestCommandService.submitDraft(REQUEST_ID);
 
-    verify(assetLookup, never()).existsSelectableAsset(ASSET_ID, COMPANY_ID);
+    verify(assetQueryService, never()).existsSelectableAsset(ASSET_ID, COMPANY_ID);
   }
 
   @Test
@@ -217,7 +217,7 @@ class RequestAssetLinkServiceTests {
 
     requestCommandService.approveSubmitted(REQUEST_ID);
 
-    verify(assetLookup, never()).existsSelectableAsset(ASSET_ID, COMPANY_ID);
+    verify(assetQueryService, never()).existsSelectableAsset(ASSET_ID, COMPANY_ID);
   }
 
   private void signIn(Long userId, Long companyId, PermissionSetContext permissionSet) {
@@ -274,8 +274,8 @@ class RequestAssetLinkServiceTests {
     }
 
     @Bean
-    AssetLookup assetLookup() {
-      return mock(AssetLookup.class);
+    AssetQueryService assetQueryService() {
+      return mock(AssetQueryService.class);
     }
 
     @Bean
@@ -287,10 +287,10 @@ class RequestAssetLinkServiceTests {
     RequestCommandService requestCommandService(
         CurrentUserProvider currentUserProvider,
         RequestMapper requestMapper,
-        AssetLookup assetLookup,
+        AssetQueryService assetQueryService,
         OperationLogger operationLogger) {
       return new RequestCommandService(
-          currentUserProvider, requestMapper, assetLookup, operationLogger);
+          currentUserProvider, requestMapper, assetQueryService, operationLogger);
     }
   }
 }

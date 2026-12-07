@@ -4,10 +4,9 @@ import com.example.workops.admin.company.form.CompanyEditForm;
 import com.example.workops.admin.company.form.CompanyForm;
 import com.example.workops.admin.company.form.CompanySearchForm;
 import com.example.workops.admin.company.mapper.CompanyAdminMapper;
+import com.example.workops.admin.company.model.CompanyDataCount;
 import com.example.workops.admin.company.model.CompanyDetail;
 import com.example.workops.admin.company.model.CompanyListItem;
-import com.example.workops.admin.company.spi.BusinessDataCount;
-import com.example.workops.admin.company.spi.TenantBusinessModule;
 import com.example.workops.admin.user.service.UserAdminService;
 import com.example.workops.common.logging.OperationLogRecord;
 import com.example.workops.common.logging.OperationLogger;
@@ -43,19 +42,19 @@ public class CompanyAdminService {
 
   private final CurrentUserProvider currentUserProvider;
   private final CompanyAdminMapper companyAdminMapper;
-  private final List<TenantBusinessModule> tenantBusinessModules;
+  private final List<TenantInitializationService> tenantInitializationServices;
   private final UserAdminService userAdminService;
   private final OperationLogger operationLogger;
 
   public CompanyAdminService(
       CurrentUserProvider currentUserProvider,
       CompanyAdminMapper companyAdminMapper,
-      List<TenantBusinessModule> tenantBusinessModules,
+      List<TenantInitializationService> tenantInitializationServices,
       UserAdminService userAdminService,
       OperationLogger operationLogger) {
     this.currentUserProvider = currentUserProvider;
     this.companyAdminMapper = companyAdminMapper;
-    this.tenantBusinessModules = List.copyOf(tenantBusinessModules);
+    this.tenantInitializationServices = List.copyOf(tenantInitializationServices);
     this.userAdminService = userAdminService;
     this.operationLogger = operationLogger;
   }
@@ -95,9 +94,9 @@ public class CompanyAdminService {
    */
   @Transactional(readOnly = true)
   @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public List<BusinessDataCount> findBusinessDataCounts(Long companyId) {
-    return orderedTenantBusinessModules().stream()
-        .flatMap(tenantBusinessModule -> tenantBusinessModule.countByCompanyId(companyId).stream())
+  public List<CompanyDataCount> findCompanyDataCounts(Long companyId) {
+    return orderedTenantInitializationServices().stream()
+        .flatMap(tenantInitializationService -> tenantInitializationService.countByCompanyId(companyId).stream())
         .toList();
   }
 
@@ -109,10 +108,10 @@ public class CompanyAdminService {
    */
   @Transactional(readOnly = true)
   @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public Map<Long, List<BusinessDataCount>> findBusinessDataCounts(List<CompanyListItem> companies) {
-    Map<Long, List<BusinessDataCount>> counts = new LinkedHashMap<>();
+  public Map<Long, List<CompanyDataCount>> findCompanyDataCounts(List<CompanyListItem> companies) {
+    Map<Long, List<CompanyDataCount>> counts = new LinkedHashMap<>();
     for (CompanyListItem company : companies) {
-      counts.put(company.id(), findBusinessDataCounts(company.id()));
+      counts.put(company.id(), findCompanyDataCounts(company.id()));
     }
     return counts;
   }
@@ -147,8 +146,8 @@ public class CompanyAdminService {
     companyAdminMapper.insertCompany(
         companyForm.code(), companyForm.name(), currentUser.userId(), currentUser.userId());
     Long companyId = companyAdminMapper.findLastInsertId();
-    for (TenantBusinessModule tenantBusinessModule : orderedTenantBusinessModules()) {
-      tenantBusinessModule.initializeTenant(companyId, currentUser.userId());
+    for (TenantInitializationService tenantInitializationService : orderedTenantInitializationServices()) {
+      tenantInitializationService.initializeTenant(companyId, currentUser.userId());
     }
     userAdminService.createInitialTenantManager(
         companyId,
@@ -241,9 +240,9 @@ public class CompanyAdminService {
             EXCEPTION_RESPONSE_STATUS));
   }
 
-  private List<TenantBusinessModule> orderedTenantBusinessModules() {
-    return tenantBusinessModules.stream()
-        .sorted(Comparator.comparingInt(TenantBusinessModule::displayOrder))
+  private List<TenantInitializationService> orderedTenantInitializationServices() {
+    return tenantInitializationServices.stream()
+        .sorted(Comparator.comparingInt(TenantInitializationService::sortOrder))
         .toList();
   }
 }

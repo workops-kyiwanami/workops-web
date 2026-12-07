@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.workops.admin.company.form.CompanySearchForm;
 import com.example.workops.admin.company.mapper.CompanyAdminMapper;
-import com.example.workops.admin.company.spi.BusinessDataCount;
-import com.example.workops.asset.service.AssetTenantModule;
+import com.example.workops.admin.company.model.CompanyDataCount;
 import com.example.workops.admin.company.model.CompanyDetail;
-import com.example.workops.request.service.RequestTenantModule;
+import com.example.workops.asset.service.AssetTenantInitializationService;
+import com.example.workops.request.service.RequestTenantInitializationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,9 +18,9 @@ class CompanyAdminMapperIntegrationTests extends MapperIntegrationTestBase {
 
   @Autowired private CompanyAdminMapper companyAdminMapper;
 
-  @Autowired private RequestTenantModule requestTenantModule;
+  @Autowired private RequestTenantInitializationService requestTenantInitializationService;
 
-  @Autowired private AssetTenantModule assetTenantModule;
+  @Autowired private AssetTenantInitializationService assetTenantInitializationService;
 
   @Test
   void findCompaniesExcludesDeletedCompaniesByDefault() {
@@ -116,17 +116,17 @@ class CompanyAdminMapperIntegrationTests extends MapperIntegrationTestBase {
   }
 
   @Test
-  void businessModulesInitializeAndCountMastersForCreatedCompany() {
+  void tenantInitializationServicesInitializeAndCountMastersForCreatedCompany() {
     companyAdminMapper.insertCompany("M9_INIT_COMPANY", "M9初期値会社", 7L, 7L);
     Long companyId = companyAdminMapper.findLastInsertId();
 
-    requestTenantModule.initializeTenant(companyId, 7L);
-    assetTenantModule.initializeTenant(companyId, 7L);
+    requestTenantInitializationService.initializeTenant(companyId, 7L);
+    assetTenantInitializationService.initializeTenant(companyId, 7L);
 
-    assertThat(requestTenantModule.countByCompanyId(companyId))
-        .containsExactly(new BusinessDataCount("申請", 0L), new BusinessDataCount("申請種別", 3L));
-    assertThat(assetTenantModule.countByCompanyId(companyId))
-        .containsExactly(new BusinessDataCount("資産", 0L), new BusinessDataCount("資産分類", 6L));
+    assertThat(requestTenantInitializationService.countByCompanyId(companyId))
+        .containsExactly(new CompanyDataCount("申請", 0L), new CompanyDataCount("申請種別", 3L));
+    assertThat(assetTenantInitializationService.countByCompanyId(companyId))
+        .containsExactly(new CompanyDataCount("資産", 0L), new CompanyDataCount("資産分類", 6L));
   }
 
   @Test

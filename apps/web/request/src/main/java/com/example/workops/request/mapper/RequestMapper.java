@@ -21,13 +21,13 @@ public interface RequestMapper {
   List<RequestTypeOption> findRequestTypeOptionsByCompanyId(@Param("companyId") Long companyId);
 
   boolean existsRequestTypeByIdAndCompanyId(
-      @Param("requestTypeValueId") Long requestTypeValueId, @Param("companyId") Long companyId);
+      @Param("requestTypeId") Long requestTypeId, @Param("companyId") Long companyId);
 
   int insertDraft(
       @Param("companyId") Long companyId,
       @Param("requesterUserId") Long requesterUserId,
       @Param("assetId") Long assetId,
-      @Param("requestTypeValueId") Long requestTypeValueId,
+      @Param("requestTypeId") Long requestTypeId,
       @Param("title") String title,
       @Param("content") String content,
       @Param("createdBy") Long createdBy,
@@ -42,7 +42,7 @@ public interface RequestMapper {
       @Param("companyId") Long companyId,
       @Param("requesterUserId") Long requesterUserId,
       @Param("assetId") Long assetId,
-      @Param("requestTypeValueId") Long requestTypeValueId,
+      @Param("requestTypeId") Long requestTypeId,
       @Param("title") String title,
       @Param("content") String content,
       @Param("updatedBy") Long updatedBy);

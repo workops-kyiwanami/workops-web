@@ -36,7 +36,7 @@ public class RequestController {
   public String list(Model model) {
     List<RequestListItem> requests = requestQueryService.findList();
     model.addAttribute("requests", requests);
-    model.addAttribute("linkedAssets", requestQueryService.findLinkedAssets(requests));
+    model.addAttribute("requestAssetOptions", requestQueryService.findRequestAssetOptions(requests));
     model.addAttribute("canCreate", requestQueryService.canCreateDraft());
     return "request/list";
   }
@@ -71,7 +71,7 @@ public class RequestController {
   public String detail(@PathVariable Long id, Model model) {
     RequestDetail request = requestQueryService.findDetail(id);
     model.addAttribute("request", request);
-    model.addAttribute("linkedAsset", requestQueryService.findLinkedAsset(request));
+    model.addAttribute("requestAssetOption", requestQueryService.findRequestAssetOption(request));
     model.addAttribute("canEdit", requestQueryService.canEditDraft(request));
     model.addAttribute("canSubmit", requestQueryService.canSubmit(request));
     model.addAttribute("canWithdraw", requestQueryService.canWithdraw(request));

@@ -11,7 +11,7 @@ public record AssetForm(
         String code,
     @NotBlank(message = "資産名を入力してください。") @Size(max = 100, message = "資産名は100文字以内で入力してください。")
         String name,
-    @NotNull(message = "資産カテゴリを選択してください。") Long assetCategoryValueId,
+    @NotNull(message = "資産カテゴリを選択してください。") Long assetCategoryId,
     Long departmentId,
     @NotBlank(message = "資産ステータスを選択してください。") String statusCode,
     @Size(max = 1000, message = "備考は1000文字以内で入力してください。") String note) {
@@ -24,7 +24,7 @@ public record AssetForm(
     return new AssetForm(
         assetDetail.code(),
         assetDetail.name(),
-        assetDetail.assetCategoryValueId(),
+        assetDetail.assetCategoryId(),
         assetDetail.departmentId(),
         assetDetail.statusCode(),
         assetDetail.note());

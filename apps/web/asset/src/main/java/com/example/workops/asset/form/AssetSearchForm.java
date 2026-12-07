@@ -4,6 +4,6 @@ package com.example.workops.asset.form;
 public record AssetSearchForm(
     String assetCode,
     String assetName,
-    Long assetCategoryValueId,
+    Long assetCategoryId,
     Long departmentId,
     String statusCode) {}

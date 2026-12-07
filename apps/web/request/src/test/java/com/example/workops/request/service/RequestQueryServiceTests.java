@@ -6,8 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.workops.asset.api.AssetLookup;
-import com.example.workops.asset.api.AssetSummary;
+import com.example.workops.asset.model.AssetOption;
+import com.example.workops.asset.service.AssetQueryService;
 import com.example.workops.common.security.CurrentUserProvider;
 import com.example.workops.common.security.LoginUserContext;
 import com.example.workops.common.security.PermissionSetContext;
@@ -38,14 +38,14 @@ class RequestQueryServiceTests {
 
   private RequestQueryService requestQueryService;
   private RequestMapper requestMapper;
-  private AssetLookup assetLookup;
+  private AssetQueryService assetQueryService;
 
   @BeforeEach
   void setUp() {
     requestMapper = mock(RequestMapper.class);
-    assetLookup = mock(AssetLookup.class);
+    assetQueryService = mock(AssetQueryService.class);
     requestQueryService =
-        new RequestQueryService(new CurrentUserProvider(), requestMapper, assetLookup);
+        new RequestQueryService(new CurrentUserProvider(), requestMapper, assetQueryService);
     SecurityContextHolder.clearContext();
   }
 
@@ -87,25 +87,25 @@ class RequestQueryServiceTests {
     when(requestMapper.findRequestTypeOptionsByCompanyId(COMPANY_ID))
         .thenReturn(
             List.of(new RequestTypeOption(REQUEST_TYPE_VALUE_ID, "EQUIPMENT_PURCHASE", "備品購入申請")));
-    when(assetLookup.findSelectableAssets(COMPANY_ID))
-        .thenReturn(List.of(new AssetSummary(1L, "KTHM-NB-001", "営業部ノートPC", false)));
+    when(assetQueryService.findAssetOptions(COMPANY_ID))
+        .thenReturn(List.of(new AssetOption(1L, "KTHM-NB-001", "営業部ノートPC", false)));
 
     assertThat(requestQueryService.findRequestTypeOptions()).hasSize(1);
     assertThat(requestQueryService.findAssetOptions()).hasSize(1);
     verify(requestMapper).findRequestTypeOptionsByCompanyId(COMPANY_ID);
-    verify(assetLookup).findSelectableAssets(COMPANY_ID);
+    verify(assetQueryService).findAssetOptions(COMPANY_ID);
   }
 
   @Test
-  void linkedAssetsAreLookedUpWithinCurrentCompany() {
+  void requestAssetOptionsAreFoundWithinCurrentCompany() {
     signIn(REQUESTER_USER_ID, COMPANY_ID, permission("REQUEST_VIEWER", "閲覧者"));
-    AssetSummary asset = new AssetSummary(1L, "KTHM-NB-001", "営業部ノートPC", true);
+    AssetOption asset = new AssetOption(1L, "KTHM-NB-001", "営業部ノートPC", true);
     List<RequestListItem> requests = List.of(requestListItem());
-    when(assetLookup.findByIds(COMPANY_ID, List.of(1L))).thenReturn(Map.of(1L, asset));
+    when(assetQueryService.findAssetOptionsByIds(COMPANY_ID, List.of(1L))).thenReturn(Map.of(1L, asset));
 
-    assertThat(requestQueryService.findLinkedAssets(requests)).containsEntry(1L, asset);
+    assertThat(requestQueryService.findRequestAssetOptions(requests)).containsEntry(1L, asset);
     assertThat(
-            requestQueryService.findLinkedAsset(
+            requestQueryService.findRequestAssetOption(
                 requestDetail(REQUEST_ID, REQUESTER_USER_ID, "DRAFT")))
         .isEqualTo(asset);
   }

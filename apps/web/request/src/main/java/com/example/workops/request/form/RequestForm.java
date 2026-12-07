@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /** 申請の下書き作成・編集フォーム入力を保持する。 */
 public record RequestForm(
-    @NotNull(message = "申請種別を選択してください。") Long requestTypeValueId,
+    @NotNull(message = "申請種別を選択してください。") Long requestTypeId,
     Long assetId,
     @NotBlank(message = "件名を入力してください。") @Size(max = 100, message = "件名は100文字以内で入力してください。")
         String title,
@@ -19,7 +19,7 @@ public record RequestForm(
 
   public static RequestForm from(RequestDetail requestDetail) {
     return new RequestForm(
-        requestDetail.requestTypeValueId(),
+        requestDetail.requestTypeId(),
         requestDetail.assetId(),
         requestDetail.title(),
         requestDetail.content());

@@ -40,7 +40,7 @@ class CompanyAdminControllerTests {
     assertThat(view).isEqualTo("admin/company/company-list");
     assertThat(((ExtendedModelMap) new ExtendedModelMap()).asMap()).isEmpty();
     verify(companyAdminService).findCompanies(searchForm);
-    verify(companyAdminService).findBusinessDataCounts(companies);
+    verify(companyAdminService).findCompanyDataCounts(companies);
   }
 
   @Test
@@ -52,7 +52,7 @@ class CompanyAdminControllerTests {
 
     assertThat(view).isEqualTo("admin/company/company-detail");
     verify(companyAdminService).findCompanyDetail(1L);
-    verify(companyAdminService).findBusinessDataCounts(1L);
+    verify(companyAdminService).findCompanyDataCounts(1L);
   }
 
   @Test

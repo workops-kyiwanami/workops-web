@@ -92,14 +92,14 @@ public class AssetCommandService {
   public Long createAsset(AssetForm assetForm) {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
     assertSelectableAssetCategory(
-        assetForm.assetCategoryValueId(), currentUser, OPERATION_ASSET_CREATE, null);
+        assetForm.assetCategoryId(), currentUser, OPERATION_ASSET_CREATE, null);
     assertSelectableDepartment(assetForm.departmentId(), currentUser, OPERATION_ASSET_CREATE, null);
     assertSelectableStatus(assetForm.statusCode(), currentUser, OPERATION_ASSET_CREATE, null);
     assertUniqueCodeForCreate(assetForm.code(), currentUser, OPERATION_ASSET_CREATE);
 
     assetMapper.insertAsset(
         currentUser.companyId(),
-        assetForm.assetCategoryValueId(),
+        assetForm.assetCategoryId(),
         assetForm.departmentId(),
         assetForm.code(),
         assetForm.name(),
@@ -125,7 +125,7 @@ public class AssetCommandService {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
     findAssetForOperation(id, currentUser, OPERATION_ASSET_UPDATE);
     assertSelectableAssetCategory(
-        assetForm.assetCategoryValueId(), currentUser, OPERATION_ASSET_UPDATE, id);
+        assetForm.assetCategoryId(), currentUser, OPERATION_ASSET_UPDATE, id);
     assertSelectableDepartment(assetForm.departmentId(), currentUser, OPERATION_ASSET_UPDATE, id);
     assertSelectableStatus(assetForm.statusCode(), currentUser, OPERATION_ASSET_UPDATE, id);
     assertUniqueCodeForUpdate(id, assetForm.code(), currentUser, OPERATION_ASSET_UPDATE);
@@ -133,7 +133,7 @@ public class AssetCommandService {
     assetMapper.updateAssetByIdAndCompanyId(
         id,
         currentUser.companyId(),
-        assetForm.assetCategoryValueId(),
+        assetForm.assetCategoryId(),
         assetForm.departmentId(),
         assetForm.code(),
         assetForm.name(),
@@ -219,9 +219,9 @@ public class AssetCommandService {
   }
 
   private void assertSelectableAssetCategory(
-      Long assetCategoryValueId, LoginUserContext currentUser, String operation, Long targetId) {
+      Long assetCategoryId, LoginUserContext currentUser, String operation, Long targetId) {
     if (!assetMapper.existsAssetCategoryByIdAndCompanyId(
-        assetCategoryValueId, currentUser.companyId())) {
+        assetCategoryId, currentUser.companyId())) {
       logRejected(currentUser, operation, targetId, REASON_INVALID_ASSET_CATEGORY);
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "資産カテゴリが不正です。");
     }

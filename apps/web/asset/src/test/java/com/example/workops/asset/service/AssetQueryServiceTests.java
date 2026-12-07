@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.workops.asset.form.AssetSearchForm;
@@ -12,12 +13,15 @@ import com.example.workops.asset.model.AssetCategoryOption;
 import com.example.workops.asset.model.AssetDepartmentOption;
 import com.example.workops.asset.model.AssetDetail;
 import com.example.workops.asset.model.AssetListItem;
+import com.example.workops.asset.model.AssetOption;
 import com.example.workops.asset.model.AssetStatusOption;
 import com.example.workops.common.security.CurrentUserProvider;
 import com.example.workops.common.security.LoginUserContext;
 import com.example.workops.common.security.PermissionSetContext;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -168,5 +172,38 @@ class AssetQueryServiceTests {
         "備考",
         LocalDateTime.of(2026, 5, 1, 9, 0),
         LocalDateTime.of(2026, 5, 1, 9, 0));
+  }
+
+  @Test
+  void assetOptionsAndSelectableCheckUseGivenCompanyId() {
+    AssetOption asset = new AssetOption(10L, "KTHM-NB-001", "営業部ノートPC", false);
+    when(assetMapper.findSelectableAssetOptionsByCompanyId(COMPANY_ID)).thenReturn(List.of(asset));
+    when(assetMapper.existsSelectableAssetByIdAndCompanyId(10L, COMPANY_ID)).thenReturn(true);
+
+    assertThat(assetQueryService.findAssetOptions(COMPANY_ID)).containsExactly(asset);
+    assertThat(assetQueryService.existsSelectableAsset(10L, COMPANY_ID)).isTrue();
+  }
+
+  @Test
+  void assetOptionsByIdsSkipNullAndDuplicateIdsAndAreKeyedByAssetId() {
+    AssetOption asset = new AssetOption(10L, "KTHM-NB-001", "営業部ノートPC", true);
+    when(assetMapper.findAssetOptionsByIdsAndCompanyId(COMPANY_ID, List.of(10L)))
+        .thenReturn(List.of(asset));
+
+    Map<Long, AssetOption> assets =
+        assetQueryService.findAssetOptionsByIds(COMPANY_ID, Arrays.asList(10L, null, 10L));
+
+    assertThat(assets).containsExactly(Map.entry(10L, asset));
+    verify(assetMapper).findAssetOptionsByIdsAndCompanyId(COMPANY_ID, List.of(10L));
+  }
+
+  @Test
+  void assetOptionsByIdsWithoutIdsReturnEmptyMapThatAcceptsNullKey() {
+    Map<Long, AssetOption> assets =
+        assetQueryService.findAssetOptionsByIds(COMPANY_ID, Arrays.asList(null, null));
+
+    assertThat(assets).isEmpty();
+    assertThat(assets.get(null)).isNull();
+    verifyNoInteractions(assetMapper);
   }
 }

@@ -6,11 +6,18 @@ import com.example.workops.asset.model.AssetCategoryOption;
 import com.example.workops.asset.model.AssetDepartmentOption;
 import com.example.workops.asset.model.AssetDetail;
 import com.example.workops.asset.model.AssetListItem;
+import com.example.workops.asset.model.AssetOption;
 import com.example.workops.asset.model.AssetStatusOption;
 import com.example.workops.common.security.CurrentUserProvider;
 import com.example.workops.common.security.LoginUserContext;
 import com.example.workops.common.security.PermissionSetCode;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -123,6 +130,46 @@ public class AssetQueryService {
    */
   public boolean canDeleteAsset(AssetDetail assetDetail) {
     return currentUserProvider.currentUser().map(this::hasAssetDeletePermission).orElse(false);
+  }
+
+  /**
+   * 会社に属する未削除の資産を、申請で選べる資産として取得する。
+   *
+   * <p>申請モジュールから呼ばれるため、会社境界は呼び出し元が渡す {@code companyId} で守る。
+   *
+   * @param companyId 会社ID
+   * @return 資産コード順の資産一覧
+   */
+  public List<AssetOption> findAssetOptions(Long companyId) {
+    return assetMapper.findSelectableAssetOptionsByCompanyId(companyId);
+  }
+
+  /**
+   * 会社に属する未削除の資産か判定する。
+   *
+   * @param assetId 資産ID
+   * @param companyId 会社ID
+   * @return 申請で選べる資産ならtrue
+   */
+  public boolean existsSelectableAsset(Long assetId, Long companyId) {
+    return assetMapper.existsSelectableAssetByIdAndCompanyId(assetId, companyId);
+  }
+
+  /**
+   * 会社に属する資産を、論理削除済みも含めて資産IDで取得する。
+   *
+   * @param companyId 会社ID
+   * @param assetIds 資産IDの一覧。nullと重複は除く
+   * @return 資産IDをキーにした資産
+   */
+  public Map<Long, AssetOption> findAssetOptionsByIds(Long companyId, Collection<Long> assetIds) {
+    List<Long> ids = assetIds.stream().filter(Objects::nonNull).distinct().toList();
+    if (ids.isEmpty()) {
+      // 資産の紐づかない申請では null のキーで引くため、null を受け付ける空の Map を返す。
+      return Collections.emptyMap();
+    }
+    return assetMapper.findAssetOptionsByIdsAndCompanyId(companyId, ids).stream()
+        .collect(Collectors.toMap(AssetOption::id, Function.identity()));
   }
 
   private boolean hasAssetWritePermission(LoginUserContext currentUser) {

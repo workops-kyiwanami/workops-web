@@ -5,9 +5,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.workops.asset.model.AssetOption;
 import com.example.workops.request.form.RequestForm;
 import com.example.workops.request.form.RequestReviewForm;
-import com.example.workops.asset.api.AssetSummary;
 import com.example.workops.request.model.RequestDetail;
 import com.example.workops.request.model.RequestListItem;
 import com.example.workops.request.model.RequestTypeOption;
@@ -45,7 +45,7 @@ class RequestControllerTests {
   @Test
   void newFormPreparesEmptyFormAndOptions() {
     when(requestQueryService.findRequestTypeOptions()).thenReturn(List.<RequestTypeOption>of());
-    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetSummary>of());
+    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetOption>of());
     ExtendedModelMap model = new ExtendedModelMap();
 
     String view = controller.newForm(model);
@@ -54,7 +54,7 @@ class RequestControllerTests {
     assertThat(model.asMap())
         .containsEntry("requestForm", RequestForm.empty())
         .containsEntry("requestTypeOptions", List.<RequestTypeOption>of())
-        .containsEntry("assetOptions", List.<AssetSummary>of())
+        .containsEntry("assetOptions", List.<AssetOption>of())
         .containsEntry("edit", false)
         .containsEntry("requestId", null);
   }
@@ -66,7 +66,7 @@ class RequestControllerTests {
     bindingResult.rejectValue("title", "required", "入力必須です");
     ExtendedModelMap model = new ExtendedModelMap();
     when(requestQueryService.findRequestTypeOptions()).thenReturn(List.<RequestTypeOption>of());
-    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetSummary>of());
+    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetOption>of());
 
     String view = controller.create(form, bindingResult, model, new RedirectAttributesModelMap());
 
@@ -117,7 +117,7 @@ class RequestControllerTests {
     RequestDetail detail = requestDetail(10L, 20L, "DRAFT");
     when(requestCommandService.findDraftForEdit(10L)).thenReturn(detail);
     when(requestQueryService.findRequestTypeOptions()).thenReturn(List.<RequestTypeOption>of());
-    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetSummary>of());
+    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetOption>of());
 
     String view = controller.editForm(10L, new ExtendedModelMap());
 
@@ -133,7 +133,7 @@ class RequestControllerTests {
     bindingResult.rejectValue("title", "required", "入力必須です");
     when(requestCommandService.findDraftForEdit(10L)).thenReturn(detail);
     when(requestQueryService.findRequestTypeOptions()).thenReturn(List.<RequestTypeOption>of());
-    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetSummary>of());
+    when(requestQueryService.findAssetOptions()).thenReturn(List.<AssetOption>of());
     ExtendedModelMap model = new ExtendedModelMap();
 
     String view =

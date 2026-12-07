@@ -9,7 +9,7 @@ public record AssetListItem(
     String name,
     String assetCategoryCode,
     String assetCategoryName,
-    Boolean assetCategoryValueIsDeleted,
+    Boolean assetCategoryIsDeleted,
     String departmentName,
     String statusCode,
     String statusName,

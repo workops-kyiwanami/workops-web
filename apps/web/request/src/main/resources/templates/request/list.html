@@ -40,9 +40,9 @@
                     <tr th:each="request : ${requests}">
                         <td th:text="${request.title()}">件名</td>
                         <td th:text="${request.requesterName()}">申請者</td>
-                        <td th:with="linkedAsset=${linkedAssets.get(request.assetId())}" th:text="${linkedAsset != null ? linkedAsset.code() + ' / ' + linkedAsset.name() + (linkedAsset.deleted() ? '（削除済み）' : '') : '-'}">-</td>
+                        <td th:with="requestAssetOption=${requestAssetOptions.get(request.assetId())}" th:text="${requestAssetOption != null ? requestAssetOption.code() + ' / ' + requestAssetOption.name() + (requestAssetOption.deleted() ? '（削除済み）' : '') : '-'}">-</td>
                         <td>
-                            <span th:text="${request.requestTypeName() + (request.requestTypeValueIsDeleted() == true ? '（削除済み）' : '')}">備品購入申請</span>
+                            <span th:text="${request.requestTypeName() + (request.requestTypeIsDeleted() == true ? '（削除済み）' : '')}">備品購入申請</span>
                             <span class="text-secondary d-block small" th:text="${request.requestTypeCode()}">EQUIPMENT_PURCHASE</span>
                         </td>
                         <td>

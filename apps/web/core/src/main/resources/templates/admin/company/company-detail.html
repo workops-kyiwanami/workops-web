@@ -53,7 +53,7 @@
                 <dt class="col-sm-3">ユーザー数</dt>
                 <dd class="col-sm-9" th:text="${company.userCount()}">3</dd>
 
-                <th:block th:each="count : ${businessDataCounts}">
+                <th:block th:each="count : ${companyDataCounts}">
                     <dt class="col-sm-3" th:text="${count.label() + '数'}">申請数</dt>
                     <dd class="col-sm-9" th:text="${count.count()}">2</dd>
                 </th:block>
@@ -80,7 +80,7 @@
                         KTHM_PRECISION / 北浜精密機器株式会社
                     </p>
                     <p class="text-danger mb-0"
-                       th:text="${'配下データ: 部署 ' + company.departmentCount() + ' 件、ユーザー ' + company.userCount() + ' 件、' + businessDataSummary + '。配下データは削除されません。'}">
+                       th:text="${'配下データ: 部署 ' + company.departmentCount() + ' 件、ユーザー ' + company.userCount() + ' 件、' + companyDataCountText + '。配下データは削除されません。'}">
                         配下データは削除されません。
                     </p>
                 </div>

@@ -1,6 +1,6 @@
 package com.example.workops.request.service;
 
-import com.example.workops.asset.api.AssetLookup;
+import com.example.workops.asset.service.AssetQueryService;
 import com.example.workops.common.logging.OperationLogRecord;
 import com.example.workops.common.logging.OperationLogger;
 import com.example.workops.common.security.CurrentUserProvider;
@@ -47,17 +47,17 @@ public class RequestCommandService {
 
   private final CurrentUserProvider currentUserProvider;
   private final RequestMapper requestMapper;
-  private final AssetLookup assetLookup;
+  private final AssetQueryService assetQueryService;
   private final OperationLogger operationLogger;
 
   public RequestCommandService(
       CurrentUserProvider currentUserProvider,
       RequestMapper requestMapper,
-      AssetLookup assetLookup,
+      AssetQueryService assetQueryService,
       OperationLogger operationLogger) {
     this.currentUserProvider = currentUserProvider;
     this.requestMapper = requestMapper;
-    this.assetLookup = assetLookup;
+    this.assetQueryService = assetQueryService;
     this.operationLogger = operationLogger;
   }
 
@@ -92,14 +92,14 @@ public class RequestCommandService {
   public Long createDraft(RequestForm requestForm) {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
     assertSelectableRequestType(
-        requestForm.requestTypeValueId(), currentUser, OPERATION_REQUEST_CREATE, null);
+        requestForm.requestTypeId(), currentUser, OPERATION_REQUEST_CREATE, null);
     assertSelectableAsset(requestForm.assetId(), currentUser, OPERATION_REQUEST_CREATE, null);
 
     requestMapper.insertDraft(
         currentUser.companyId(),
         currentUser.userId(),
         requestForm.assetId(),
-        requestForm.requestTypeValueId(),
+        requestForm.requestTypeId(),
         requestForm.title(),
         requestForm.content(),
         currentUser.userId(),
@@ -125,7 +125,7 @@ public class RequestCommandService {
         findRequestForOperation(id, currentUser, OPERATION_REQUEST_UPDATE);
     assertEditableDraft(requestDetail, currentUser, OPERATION_REQUEST_UPDATE);
     assertSelectableRequestType(
-        requestForm.requestTypeValueId(), currentUser, OPERATION_REQUEST_UPDATE, id);
+        requestForm.requestTypeId(), currentUser, OPERATION_REQUEST_UPDATE, id);
     assertSelectableAsset(requestForm.assetId(), currentUser, OPERATION_REQUEST_UPDATE, id);
 
     requestMapper.updateDraftByIdAndCompanyId(
@@ -133,7 +133,7 @@ public class RequestCommandService {
         currentUser.companyId(),
         currentUser.userId(),
         requestForm.assetId(),
-        requestForm.requestTypeValueId(),
+        requestForm.requestTypeId(),
         requestForm.title(),
         requestForm.content(),
         currentUser.userId());
@@ -431,9 +431,9 @@ public class RequestCommandService {
   }
 
   private void assertSelectableRequestType(
-      Long requestTypeValueId, LoginUserContext currentUser, String operation, Long targetId) {
+      Long requestTypeId, LoginUserContext currentUser, String operation, Long targetId) {
     if (!requestMapper.existsRequestTypeByIdAndCompanyId(
-        requestTypeValueId, currentUser.companyId())) {
+        requestTypeId, currentUser.companyId())) {
       logRejected(
           currentUser,
           operation,
@@ -448,7 +448,7 @@ public class RequestCommandService {
   private void assertSelectableAsset(
       Long assetId, LoginUserContext currentUser, String operation, Long targetId) {
     if (assetId != null
-        && !assetLookup.existsSelectableAsset(assetId, currentUser.companyId())) {
+        && !assetQueryService.existsSelectableAsset(assetId, currentUser.companyId())) {
       logRejected(
           currentUser, operation, targetId, REASON_INVALID_ASSET, false, EXCEPTION_RESPONSE_STATUS);
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "資産が不正です。");
