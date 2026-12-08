@@ -37,28 +37,19 @@
                         <th scope="col">会社</th>
                         <th scope="col">部署</th>
                         <th scope="col">権限セット</th>
-                        <th scope="col">更新日時</th>
-                        <th scope="col">操作</th>
+                        <th scope="col" class="text-end">更新日時</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="user : ${users}">
-                        <td th:text="${user.username()}">kthm-manager</td>
+                        <td class="ws-num"><a th:href="${platformAdmin} ? @{/admin/users/{userId}(userId=${user.id()})} : @{/users/{userId}(userId=${user.id()})}" th:text="${user.username()}">kthm-manager</a></td>
                         <td th:text="${user.name()}">北浜 管理者</td>
                         <td th:text="${user.email()}">kthm-manager@example.local</td>
                         <td th:text="${user.actorType() == 'PLATFORM'} ? '運営の利用者' : '会社の利用者'">会社の利用者</td>
                         <td th:text="${user.companyName()}">北浜精密機器株式会社</td>
                         <td th:text="${user.departmentName()}">総務部</td>
                         <td th:text="${user.permissionSetDisplay()}">テナント管理者</td>
-                        <td class="ws-num" th:text="${#temporals.format(user.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
-                        <td>
-                            <a th:if="${platformAdmin}"
-                               class="btn btn-outline-primary btn-sm"
-                               th:href="@{/admin/users/{userId}(userId=${user.id()})}">詳細</a>
-                            <a th:unless="${platformAdmin}"
-                               class="btn btn-outline-primary btn-sm"
-                               th:href="@{/users/{userId}(userId=${user.id()})}">詳細</a>
-                        </td>
+                        <td class="ws-num text-end" th:text="${#temporals.format(user.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
                     </tr>
                     </tbody>
                 </table>

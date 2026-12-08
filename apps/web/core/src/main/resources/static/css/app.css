@@ -45,6 +45,7 @@
   --bs-secondary-bg-subtle: #eef1f6;
   --bs-secondary-text-emphasis: #5d6470;
   --ws-rule: #aebbd8;
+  --ws-primary-foreground: #ffffff;
   --ws-input: #858b97;
 }
 
@@ -81,6 +82,7 @@
   --bs-secondary-bg-subtle: #252930;
   --bs-secondary-text-emphasis: #a0a6b0;
   --ws-rule: #3d4a66;
+  --ws-primary-foreground: #10141f;
   --ws-input: #6b717c;
 }
 
@@ -101,6 +103,10 @@
   --bs-btn-padding-y: 0.25rem;
 }
 .btn-primary {
+  --bs-btn-color: var(--ws-primary-foreground);
+  --bs-btn-hover-color: var(--ws-primary-foreground);
+  --bs-btn-active-color: var(--ws-primary-foreground);
+  --bs-btn-disabled-color: var(--ws-primary-foreground);
   --bs-btn-bg: var(--bs-primary);
   --bs-btn-border-color: var(--bs-primary);
   --bs-btn-hover-bg: var(--bs-primary-text-emphasis);
@@ -127,6 +133,12 @@
   --bs-btn-hover-color: var(--bs-danger);
   --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
   --bs-btn-hover-border-color: var(--ws-input);
+}
+
+/* 通知は浮く要素：不透明な面に影を付ける（Bootstrap の既定は半透明） */
+.toast {
+  --bs-toast-bg: var(--bs-body-bg);
+  --bs-toast-box-shadow: 0 8px 24px rgba(35, 38, 43, 0.14);
 }
 
 /* 入力欄の枠は背景と3:1以上 */

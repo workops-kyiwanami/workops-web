@@ -44,33 +44,26 @@
                 <table class="table align-middle mb-0">
                     <thead>
                     <tr>
-                        <th scope="col">ID</th>
                         <th scope="col">コード</th>
                         <th scope="col">名称</th>
                         <th scope="col">部署</th>
                         <th scope="col">ユーザー</th>
                         <th scope="col" th:each="label : ${companyDataLabels}" th:text="${label}">申請</th>
                         <th scope="col">状態</th>
-                        <th scope="col">更新日時</th>
-                        <th scope="col">操作</th>
+                        <th scope="col" class="text-end">更新日時</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="company : ${companies}">
-                        <td th:text="${company.id()}">1</td>
-                        <td th:text="${company.code()}">KTHM_PRECISION</td>
-                        <td th:text="${company.name()}">北浜精密機器株式会社</td>
+                        <td class="ws-num" th:text="${company.code()}">KTHM_PRECISION</td>
+                        <td><a th:href="@{/admin/companies/{companyId}(companyId=${company.id()})}" th:text="${company.name()}">北浜精密機器株式会社</a></td>
                         <td th:text="${company.departmentCount()}">4</td>
                         <td th:text="${company.userCount()}">3</td>
                         <td th:each="count : ${companyDataCounts.get(company.id())}" th:text="${count.count()}">2</td>
                         <td>
                             <span th:replace="~{layout :: statusBadge(${company.isDeleted()} ? 'DELETED' : 'ACTIVE', ${company.isDeleted()} ? '削除済み' : '有効')}">有効</span>
                         </td>
-                        <td class="ws-num" th:text="${#temporals.format(company.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
-                        <td>
-                            <a class="btn btn-outline-primary btn-sm"
-                               th:href="@{/admin/companies/{companyId}(companyId=${company.id()})}">詳細</a>
-                        </td>
+                        <td class="ws-num text-end" th:text="${#temporals.format(company.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
                     </tr>
                     </tbody>
                 </table>
@@ -78,7 +71,7 @@
         </div>
     </section>
 
-    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3">
+    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3 mt-5">
         <div id="company-list-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
             <div class="d-flex">
                 <div class="toast-body" th:text="${message}">

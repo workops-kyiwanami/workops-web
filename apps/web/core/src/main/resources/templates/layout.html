@@ -87,20 +87,12 @@
 
 <!--/* 状態バッジ。状態コードからデザインシステムの色（success・info・warning・danger・neutral・closed）を引く。 */-->
 <span th:fragment="statusBadge(code, label)"
-      th:with="tone=${ {
-        'APPROVED':'success','DELIVERED':'success','AVAILABLE':'success','ACTIVE':'success',
-        'SUBMITTED':'info','ORDERED':'info','LENT':'info',
-        'AWAITING_ARRANGEMENT':'warning','REPAIRING':'warning',
-        'REJECTED':'danger',
-        'DRAFT':'neutral',
-        'WITHDRAWN':'closed','CANCELLED':'closed','DISPOSED':'closed','DELETED':'closed'
-      }[code] }"
       class="badge"
-      th:classappend="${tone == 'success'} ? 'text-success-emphasis bg-success-subtle'
-        : (${tone == 'info'} ? 'text-primary-emphasis bg-primary-subtle'
-        : (${tone == 'warning'} ? 'text-warning-emphasis bg-warning-subtle'
-        : (${tone == 'danger'} ? 'text-danger-emphasis bg-danger-subtle'
-        : (${tone == 'neutral'} ? 'text-secondary-emphasis bg-secondary-subtle'
+      th:classappend="${ {'APPROVED','DELIVERED','AVAILABLE','ACTIVE'}.contains(code) } ? 'text-success-emphasis bg-success-subtle'
+        : (${ {'SUBMITTED','ORDERED','LENT'}.contains(code) } ? 'text-primary-emphasis bg-primary-subtle'
+        : (${ {'AWAITING_ARRANGEMENT','REPAIRING'}.contains(code) } ? 'text-warning-emphasis bg-warning-subtle'
+        : (${ {'REJECTED'}.contains(code) } ? 'text-danger-emphasis bg-danger-subtle'
+        : (${ {'DRAFT'}.contains(code) } ? 'text-secondary-emphasis bg-secondary-subtle'
         : 'text-body-secondary border fw-normal'))))"
       th:text="${label}">状態</span>
 
