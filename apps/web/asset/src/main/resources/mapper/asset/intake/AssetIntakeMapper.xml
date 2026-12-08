@@ -34,6 +34,13 @@
         ORDER BY asset_intake.id ASC
     </select>
 
+    <select id="countPendingByCompanyId" resultType="long">
+        SELECT COUNT(*)
+        FROM asset_intakes asset_intake
+        WHERE asset_intake.company_id = #{companyId}
+            AND asset_intake.status_code = 'PENDING'
+    </select>
+
     <select id="findPendingByIdAndCompanyId" resultMap="AssetIntakeListItemMap">
         SELECT
             <include refid="AssetIntakeColumns"/>

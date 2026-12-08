@@ -291,6 +291,7 @@ class RequestTypeServiceTests {
         new LoginUserContext(
             userId,
             "test-user",
+            "test-user",
             "test-user@example.local",
             "TENANT",
             companyId,

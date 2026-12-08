@@ -20,6 +20,8 @@ server:
 workops:
   purchase:
     approval-queue-url: ${WORKOPS_PURCHASE_APPROVAL_QUEUE_URL:}
+    # 購買の Web の URL。空のときはヘッダーに「購買」を出さない。
+    web-url: ${WORKOPS_PURCHASE_WEB_URL:}
 
 mybatis:
   mapper-locations: classpath*:mapper/**/*.xml

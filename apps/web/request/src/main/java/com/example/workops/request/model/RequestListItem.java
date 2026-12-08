@@ -16,4 +16,6 @@ public record RequestListItem(
     String title,
     LocalDateTime submittedAt,
     LocalDateTime createdAt,
-    LocalDateTime updatedAt) {}
+    LocalDateTime updatedAt,
+    String purchaseStatusCode,
+    String purchaseStatusName) {}

@@ -90,7 +90,7 @@
             ELSE department.name
         END AS department_name,
         COALESCE((
-            SELECT GROUP_CONCAT(CONCAT(permission_set.code, ' / ', permission_set.name) ORDER BY permission_set.id SEPARATOR ', ')
+            SELECT GROUP_CONCAT(permission_set.name ORDER BY permission_set.id SEPARATOR '・')
             FROM user_permission_sets user_permission_set
             INNER JOIN permission_sets permission_set
                 ON permission_set.id = user_permission_set.permission_set_id

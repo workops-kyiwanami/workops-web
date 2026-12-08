@@ -42,7 +42,7 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
             user ->
                 assertThat(user.permissionSetDisplay())
                     .isEqualTo(
-                        "TENANT_MANAGER / テナント管理者, REQUEST_MANAGER / 申請管理者, ASSET_MANAGER / 資産管理者, PURCHASE_MANAGER / 購買管理者"));
+                        "テナント管理者・申請管理者・資産管理者・購買管理者"));
   }
 
   @Test
@@ -91,7 +91,7 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
             user -> {
               assertThat(user.actorType()).isEqualTo("PLATFORM");
               assertThat(user.companyId()).isNull();
-              assertThat(user.permissionSetDisplay()).isEqualTo("PLATFORM_ADMIN / WorkOps管理者");
+              assertThat(user.permissionSetDisplay()).isEqualTo("WorkOps管理者");
             });
   }
 
@@ -116,7 +116,7 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
               assertThat(user.actorType()).isEqualTo("TENANT");
               assertThat(user.companyId()).isEqualTo(1L);
               assertThat(user.departmentName()).isEqualTo("情報システム部");
-              assertThat(user.permissionSetDisplay()).isEqualTo("TENANT_MANAGER / テナント管理者");
+              assertThat(user.permissionSetDisplay()).isEqualTo("テナント管理者");
             });
   }
 
@@ -197,7 +197,7 @@ class UserAdminMapperIntegrationTests extends MapperIntegrationTestBase {
               assertThat(user.name()).isEqualTo("編集後");
               assertThat(user.email()).isEqualTo("edit-target-updated@example.local");
               assertThat(user.departmentName()).isEqualTo("情報システム部");
-              assertThat(user.permissionSetDisplay()).isEqualTo("REQUEST_EDITOR / 申請編集者");
+              assertThat(user.permissionSetDisplay()).isEqualTo("申請編集者");
             });
   }
 

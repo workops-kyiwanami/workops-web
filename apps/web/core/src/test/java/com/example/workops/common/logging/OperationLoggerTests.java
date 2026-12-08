@@ -106,7 +106,7 @@ class OperationLoggerTests {
 
   private LoginUserContext loginUserContext(List<PermissionSetContext> permissionSets) {
     return new LoginUserContext(
-        10L, "test-user", "test-user@example.local", "TENANT", 1L, permissionSets);
+        10L, "test-user", "test-user", "test-user@example.local", "TENANT", 1L, permissionSets);
   }
 
   private PermissionSetContext permission(String code, String name) {

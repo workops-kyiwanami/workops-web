@@ -4,29 +4,107 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${pageTitle}">WorkOps</title>
+    <script>
+        (() => {
+            const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+            const apply = () => document.documentElement.dataset.bsTheme = darkQuery.matches ? "dark" : "light";
+            apply();
+            darkQuery.addEventListener("change", apply);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link th:href="@{/css/app.css}" rel="stylesheet">
 </head>
 <body>
-<header th:fragment="header" class="workops-header border-bottom bg-white">
-    <nav class="navbar navbar-expand-lg">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand fw-semibold" th:href="@{/}">WorkOps</a>
-            <div class="d-flex align-items-center gap-2 text-secondary small">
-                <span>Local MVP</span>
-                <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="mb-0">
-                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">ログアウト</button>
-                </form>
-            </div>
+<!--/* app：表示中のアプリ（top・request・asset・admin）。アプリの切替で選択中にする。 */-->
+<header th:fragment="header(app)" class="workops-header navbar navbar-expand-md bg-body border-bottom py-0">
+    <div class="container-fluid px-4 align-self-stretch">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold py-3" th:href="@{/}">
+            <picture>
+                <source th:srcset="@{/img/workops-symbol-dark.svg}" media="(prefers-color-scheme: dark)">
+                <img th:src="@{/img/workops-symbol.svg}" alt="">
+            </picture>
+            WorkOps
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#workops-header-nav"
+                aria-controls="workops-header-nav" aria-expanded="false" aria-label="メニューを開く">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse align-self-stretch" id="workops-header-nav">
+        <nav th:if="${nav != null}" class="navbar-nav nav-underline align-self-stretch me-auto" aria-label="アプリ">
+            <a th:if="${nav.requests}" class="nav-link d-flex align-items-center"
+               th:classappend="${app == 'request'} ? 'active'" th:attr="aria-current=${app == 'request'} ? 'page'" th:href="@{/requests}">申請</a>
+            <a th:if="${nav.assets}" class="nav-link d-flex align-items-center"
+               th:classappend="${app == 'asset'} ? 'active'" th:attr="aria-current=${app == 'asset'} ? 'page'" th:href="@{/assets}">資産</a>
+            <a th:if="${nav.purchaseApp()}" class="nav-link d-flex align-items-center"
+               th:href="@{${nav.purchaseUrl}}">購買</a>
+            <a th:if="${nav.adminApp()}" class="nav-link d-flex align-items-center"
+               th:classappend="${app == 'admin'} ? 'active'" th:attr="aria-current=${app == 'admin'} ? 'page'" th:href="@{${nav.adminPath()}}">管理</a>
+        </nav>
+        <div class="d-flex align-items-center gap-3 small text-body-secondary text-nowrap ms-md-auto py-2 py-md-0">
+            <span th:if="${nav != null}" th:text="${nav.displayName}">表示名</span>
+            <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="mb-0">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">ログアウト</button>
+            </form>
         </div>
-    </nav>
+        </div>
+    </div>
 </header>
 
-<footer th:fragment="footer" class="border-top bg-white">
-    <div class="container-fluid px-4 py-3 text-secondary small">
-        WorkOps MVP
-    </div>
+<!--/* 左パネル。app：表示中のアプリ、current：選択中の画面。項目は nav の権限で出し分ける。 */-->
+<nav th:fragment="sidenav(app, current)" class="workops-sidenav bg-body border-end flex-shrink-0 py-3" aria-label="アプリ内の画面">
+    <th:block th:if="${app == 'request'}">
+        <p class="px-3 mb-2 small text-body-secondary d-none d-md-block">申請</p>
+        <div class="nav nav-pills flex-md-column">
+            <a class="nav-link" th:classappend="${current == 'requests'} ? 'active'" th:attr="aria-current=${current == 'requests'} ? 'page'" th:href="@{/requests}">申請</a>
+            <a th:if="${nav.requestTypes}" class="nav-link" th:classappend="${current == 'request-types'} ? 'active'" th:attr="aria-current=${current == 'request-types'} ? 'page'" th:href="@{/masters/request-types}">申請種別</a>
+        </div>
+    </th:block>
+    <th:block th:if="${app == 'asset'}">
+        <p class="px-3 mb-2 small text-body-secondary d-none d-md-block">資産</p>
+        <div class="nav nav-pills flex-md-column">
+            <a class="nav-link" th:classappend="${current == 'assets'} ? 'active'" th:attr="aria-current=${current == 'assets'} ? 'page'" th:href="@{/assets}">資産</a>
+            <a th:if="${nav.assetIntakes}" class="nav-link d-flex align-items-center gap-2" th:classappend="${current == 'asset-intakes'} ? 'active'" th:attr="aria-current=${current == 'asset-intakes'} ? 'page'" th:href="@{/asset-intakes}">
+                受け入れ待ち
+                <span th:if="${nav.pendingAssetIntakeCount > 0}" class="badge rounded-pill text-warning-emphasis bg-warning-subtle ms-auto ws-num" th:text="${nav.pendingAssetIntakeCount}">3</span>
+            </a>
+            <a th:if="${nav.assetCategories}" class="nav-link" th:classappend="${current == 'asset-categories'} ? 'active'" th:attr="aria-current=${current == 'asset-categories'} ? 'page'" th:href="@{/masters/asset-categories}">資産分類</a>
+        </div>
+    </th:block>
+    <th:block th:if="${app == 'admin'}">
+        <p class="px-3 mb-2 small text-body-secondary d-none d-md-block">管理</p>
+        <div class="nav nav-pills flex-md-column">
+            <a th:if="${nav.companies}" class="nav-link" th:classappend="${current == 'companies'} ? 'active'" th:attr="aria-current=${current == 'companies'} ? 'page'" th:href="@{/admin/companies}">会社</a>
+            <a th:if="${nav.departments}" class="nav-link" th:classappend="${current == 'departments'} ? 'active'" th:attr="aria-current=${current == 'departments'} ? 'page'" th:href="@{/departments}">部署</a>
+            <a class="nav-link" th:classappend="${current == 'users'} ? 'active'" th:attr="aria-current=${current == 'users'} ? 'page'" th:href="@{${nav.usersPath()}}">ユーザー</a>
+        </div>
+    </th:block>
+</nav>
+
+<!--/* 状態バッジ。状態コードからデザインシステムの色（success・info・warning・danger・neutral・closed）を引く。 */-->
+<span th:fragment="statusBadge(code, label)"
+      th:with="tone=${ {
+        'APPROVED':'success','DELIVERED':'success','AVAILABLE':'success','ACTIVE':'success',
+        'SUBMITTED':'info','ORDERED':'info','LENT':'info',
+        'AWAITING_ARRANGEMENT':'warning','REPAIRING':'warning',
+        'REJECTED':'danger',
+        'DRAFT':'neutral',
+        'WITHDRAWN':'closed','CANCELLED':'closed','DISPOSED':'closed','DELETED':'closed'
+      }[code] }"
+      class="badge"
+      th:classappend="${tone == 'success'} ? 'text-success-emphasis bg-success-subtle'
+        : (${tone == 'info'} ? 'text-primary-emphasis bg-primary-subtle'
+        : (${tone == 'warning'} ? 'text-warning-emphasis bg-warning-subtle'
+        : (${tone == 'danger'} ? 'text-danger-emphasis bg-danger-subtle'
+        : (${tone == 'neutral'} ? 'text-secondary-emphasis bg-secondary-subtle'
+        : 'text-body-secondary border fw-normal'))))"
+      th:text="${label}">状態</span>
+
+<footer th:fragment="footer">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </footer>
 </body>

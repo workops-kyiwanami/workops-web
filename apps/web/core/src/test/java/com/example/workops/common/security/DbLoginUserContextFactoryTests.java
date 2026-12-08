@@ -70,7 +70,7 @@ class DbLoginUserContextFactoryTests {
         .thenReturn(
             java.util.Optional.of(
                 new UserAccountRow(
-                    10L, "tenant-user", "tenant-user@example.local", "UNKNOWN", 1L)));
+                    10L, "tenant-user", "テナント 利用者", "tenant-user@example.local", "UNKNOWN", 1L)));
     when(userAccountMapper.findPermissionSetsByUserId(10L))
         .thenReturn(List.of(permission("TENANT_MANAGER", "管理者")));
     DbLoginUserContextFactory factory =
@@ -88,7 +88,7 @@ class DbLoginUserContextFactoryTests {
   }
 
   private UserAccountRow tenantUser() {
-    return new UserAccountRow(10L, "tenant-user", "tenant-user@example.local", "TENANT", 1L);
+    return new UserAccountRow(10L, "tenant-user", "テナント 利用者", "tenant-user@example.local", "TENANT", 1L);
   }
 
   private PermissionSetRow permission(String code, String name) {

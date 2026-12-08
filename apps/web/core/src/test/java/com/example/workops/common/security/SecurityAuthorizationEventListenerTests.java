@@ -63,6 +63,7 @@ class SecurityAuthorizationEventListenerTests {
     return new LoginUserContext(
         10L,
         "tenant-user",
+        "tenant-user",
         "tenant-user@example.local",
         "TENANT",
         1L,

@@ -70,6 +70,18 @@ public class AssetIntakeCommandService {
   }
 
   /**
+   * 現在ユーザーの会社の受け入れ待ちの件数を数える。
+   *
+   * @return 受け入れ待ちの件数
+   */
+  @Transactional(readOnly = true)
+  @PreAuthorize("hasAnyAuthority('ASSET_EDITOR','ASSET_MANAGER')")
+  public long countPending() {
+    return assetIntakeMapper.countPendingByCompanyId(
+        currentUserProvider.requireCurrentUser().companyId());
+  }
+
+  /**
    * 現在ユーザーの会社の受け入れ待ちを1件取得する。
    *
    * @param id 候補ID

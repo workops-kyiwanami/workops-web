@@ -141,6 +141,7 @@ class CognitoAuthenticationSuccessHandlerTests {
     return new LoginUserContext(
         1L,
         "platform-admin",
+        "platform-admin",
         "platform-admin@example.local",
         "PLATFORM",
         null,

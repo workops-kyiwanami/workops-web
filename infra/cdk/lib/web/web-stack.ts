@@ -50,6 +50,8 @@ export class WebStack extends Stack {
     // The purchase app's Terraform owns the approval queue and publishes it through SSM.
     const purchaseApprovalQueueUrl = contractValue(this, 'purchase/approval-queue-url');
     const purchaseApprovalQueueArn = contractValue(this, 'purchase/approval-queue-arn');
+    // The header links to the purchase web app, whose URL the purchase app's Terraform publishes.
+    const purchaseWebUrl = contractValue(this, 'purchase/web-url');
     const albSecurityGroup = SecurityGroup.fromSecurityGroupId(
       this,
       'AlbSecurityGroup',
@@ -147,6 +149,7 @@ export class WebStack extends Stack {
         WORKOPS_COGNITO_PLATFORM_REDIRECT_URI: `${cloudFrontHttpsUrl}/login/oauth2/code/platform`,
         WORKOPS_COGNITO_TENANT_REDIRECT_URI: `${cloudFrontHttpsUrl}/login/oauth2/code/tenant`,
         WORKOPS_PURCHASE_APPROVAL_QUEUE_URL: purchaseApprovalQueueUrl,
+        WORKOPS_PURCHASE_WEB_URL: purchaseWebUrl,
       },
       logging: LogDrivers.awsLogs({
         logGroup: webLogGroup,

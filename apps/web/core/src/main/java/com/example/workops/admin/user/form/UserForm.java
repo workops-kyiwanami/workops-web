@@ -7,7 +7,7 @@ import java.util.List;
 
 /** PLATFORM_ADMINによるユーザー作成フォーム入力を保持する。 */
 public record UserForm(
-    @NotBlank(message = "actor_typeを選択してください。") String actorType,
+    @NotBlank(message = "利用者区分を選択してください。") String actorType,
     Long companyId,
     Long departmentId,
     @NotBlank(message = "ユーザー名を入力してください。") @Size(max = 100, message = "ユーザー名は100文字以内で入力してください。")

@@ -1,99 +1,176 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('申請詳細')}"></head>
-<body class="bg-body-tertiary">
-<header th:replace="~{layout :: header}"></header>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+<header th:replace="~{layout :: header('request')}"></header>
 
-<main class="container-fluid px-4 py-4">
-    <section class="workops-page-title mb-4">
-        <p class="text-secondary mb-1">Request Management</p>
-        <h1 class="h3 mb-2" th:text="${request.title()}">申請詳細</h1>
-        <p class="text-secondary mb-0">申請の現在状態を表示します。</p>
-    </section>
-
-    <section class="card">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
-                <div>
-                    <span class="badge text-bg-secondary" th:text="${request.statusName()}">ステータス</span>
-                    <span class="badge text-bg-light border ms-2" th:text="${request.requestTypeName() + (request.requestTypeIsDeleted() == true ? '（削除済み）' : '')}">申請種別</span>
-                </div>
-                <div class="d-flex gap-2">
-                    <a th:if="${canEdit}" class="btn btn-primary btn-sm" th:href="@{/requests/{id}/edit(id=${request.id()})}">編集</a>
-                    <form th:if="${canSubmit}" method="post" th:action="@{/requests/{id}/submit(id=${request.id()})}">
-                        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-success btn-sm">提出</button>
-                    </form>
-                    <form th:if="${canWithdraw}" method="post" th:action="@{/requests/{id}/withdraw(id=${request.id()})}">
-                        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-warning btn-sm">取下げ</button>
-                    </form>
-                    <form th:if="${canReview}" method="post" th:action="@{/requests/{id}/approve(id=${request.id()})}">
-                        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-success btn-sm">承認</button>
-                    </form>
-                    <a th:if="${canReview}" class="btn btn-outline-danger btn-sm" th:href="@{/requests/{id}/reject(id=${request.id()})}">却下</a>
-                    <a th:if="${canReview}" class="btn btn-outline-warning btn-sm" th:href="@{/requests/{id}/remand(id=${request.id()})}">差戻し</a>
-                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/requests}">一覧へ戻る</a>
-                </div>
-            </div>
-
-            <dl class="row mb-0">
-                <dt class="col-sm-3 text-secondary">申請ID</dt>
-                <dd class="col-sm-9" th:text="${request.id()}">1</dd>
-
-                <dt class="col-sm-3 text-secondary">申請者</dt>
-                <dd class="col-sm-9" th:text="${request.requesterName()}">申請者</dd>
-
-                <dt class="col-sm-3 text-secondary">申請種別</dt>
-                <dd class="col-sm-9">
-                    <span th:text="${request.requestTypeName() + (request.requestTypeIsDeleted() == true ? '（削除済み）' : '')}">備品購入申請</span>
-                    <span class="text-secondary" th:text="'(' + ${request.requestTypeCode()} + ')'">(EQUIPMENT_PURCHASE)</span>
-                </dd>
-
-                <dt class="col-sm-3 text-secondary">ステータス</dt>
-                <dd class="col-sm-9">
-                    <span th:text="${request.statusName()}">下書き</span>
-                    <span class="text-secondary" th:text="'(' + ${request.statusCode()} + ')'">(DRAFT)</span>
-                </dd>
-
-                <th:block th:if="${request.purchaseStatusName() != null}">
-                    <dt class="col-sm-3 text-secondary">購買状況</dt>
-                    <dd class="col-sm-9" th:text="${request.purchaseStatusName()}">手配待ち</dd>
-                </th:block>
-
-                <dt class="col-sm-3 text-secondary">関連資産</dt>
-                <dd class="col-sm-9" th:text="${requestAssetOption != null ? requestAssetOption.code() + ' / ' + requestAssetOption.name() + (requestAssetOption.deleted() ? '（削除済み）' : '') : '-'}">-</dd>
-
-                <dt class="col-sm-3 text-secondary">申請内容</dt>
-                <dd class="col-sm-9" th:text="${request.content() != null && request.content() != '' ? request.content() : '-'}">申請内容</dd>
-
-                <dt class="col-sm-3 text-secondary">承認・却下・差戻しコメント</dt>
-                <dd class="col-sm-9" th:text="${request.reviewComment() != null && request.reviewComment() != '' ? request.reviewComment() : '-'}">-</dd>
-
-                <dt class="col-sm-3 text-secondary">提出日時</dt>
-                <dd class="col-sm-9" th:text="${request.submittedAt() != null ? #temporals.format(request.submittedAt(), 'yyyy-MM-dd HH:mm') : '-'}">-</dd>
-
-                <dt class="col-sm-3 text-secondary">作成日時</dt>
-                <dd class="col-sm-9" th:text="${#temporals.format(request.createdAt(), 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</dd>
-
-                <dt class="col-sm-3 text-secondary">更新日時</dt>
-                <dd class="col-sm-9 mb-0" th:text="${#temporals.format(request.updatedAt(), 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</dd>
-            </dl>
+<div class="d-md-flex flex-grow-1">
+<nav th:replace="~{layout :: sidenav('request', 'requests')}"></nav>
+<main class="flex-grow-1 px-4 py-4">
+    <nav aria-label="パンくず">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a th:href="@{/requests}">申請</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${request.title()}">件名</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <h1 class="h3 fw-bold mb-0 me-2" th:text="${request.title()}">申請詳細</h1>
+        <span th:replace="~{layout :: statusBadge(${request.statusCode()}, ${request.statusName()})}">下書き</span>
+        <th:block th:if="${request.purchaseStatusCode() != null}">
+            <span class="small text-body-secondary ms-1">購買</span>
+            <span th:replace="~{layout :: statusBadge(${request.purchaseStatusCode()}, ${request.purchaseStatusName()})}">手配待ち</span>
+        </th:block>
+        <div class="d-flex flex-wrap gap-2 ms-auto">
+            <a th:if="${canEdit}" class="btn btn-outline-secondary" th:href="@{/requests/{id}/edit(id=${request.id()})}">編集</a>
+            <form th:if="${canSubmit}" method="post" th:action="@{/requests/{id}/submit(id=${request.id()})}">
+                <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-primary">提出</button>
+            </form>
+            <button th:if="${canWithdraw}" type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#withdraw-dialog">取下げ</button>
+            <button th:if="${canReview}" type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reject-dialog">却下</button>
+            <button th:if="${canReview}" type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#remand-dialog">差戻し</button>
+            <button th:if="${canReview}" type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#approve-dialog">承認</button>
         </div>
-    </section>
+    </div>
 
-    <div th:if="${message}" class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="request-save-toast" class="toast text-bg-success border-0" role="status" data-bs-delay="4000">
+    <div th:if="${request.statusCode() == 'DRAFT' && request.reviewComment() != null && request.reviewComment() != ''}" class="alert alert-warning" role="status">
+        <h2 class="alert-heading h6 fw-bold">差し戻されています</h2>
+        <p class="mb-0" th:text="'理由：' + ${request.reviewComment()}">理由</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card">
+                <div class="card-header bg-body fw-bold">申請の内容</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3 fw-normal text-body-secondary">申請者</dt>
+                        <dd class="col-sm-9" th:text="${request.requesterName()}">申請者</dd>
+                        <dt class="col-sm-3 fw-normal text-body-secondary">申請種別</dt>
+                        <dd class="col-sm-9" th:text="${request.requestTypeName() + (request.requestTypeIsDeleted() == true ? '（削除済み）' : '')}">備品購入申請</dd>
+                        <dt class="col-sm-3 fw-normal text-body-secondary">関連資産</dt>
+                        <dd class="col-sm-9" th:text="${requestAssetOption != null ? requestAssetOption.code() + ' / ' + requestAssetOption.name() + (requestAssetOption.deleted() ? '（削除済み）' : '') : '—'}">—</dd>
+                        <dt class="col-sm-3 fw-normal text-body-secondary">申請内容</dt>
+                        <dd class="col-sm-9" th:text="${request.content() != null && request.content() != '' ? request.content() : '—'}">申請内容</dd>
+                        <th:block th:if="${request.statusCode() != 'DRAFT' && request.reviewComment() != null && request.reviewComment() != ''}">
+                            <dt class="col-sm-3 fw-normal text-body-secondary">却下・差戻しの理由</dt>
+                            <dd class="col-sm-9 mb-0" th:text="${request.reviewComment()}">理由</dd>
+                        </th:block>
+                    </dl>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="card">
+                <div class="card-header bg-body fw-bold">経過</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-5 fw-normal text-body-secondary">申請ID</dt>
+                        <dd class="col-7 ws-num" th:text="${request.id()}">1</dd>
+                        <dt class="col-5 fw-normal text-body-secondary">作成</dt>
+                        <dd class="col-7 ws-num" th:text="${#temporals.format(request.createdAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</dd>
+                        <dt class="col-5 fw-normal text-body-secondary">提出</dt>
+                        <dd class="col-7 ws-num" th:text="${request.submittedAt() != null ? #temporals.format(request.submittedAt(), 'yyyy/MM/dd HH:mm') : '—'}">—</dd>
+                        <dt class="col-5 fw-normal text-body-secondary">更新</dt>
+                        <dd class="col-7 ws-num mb-0" th:text="${#temporals.format(request.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+    </div>
+<th:block th:if="${canWithdraw}">
+    <div class="modal fade" id="withdraw-dialog" tabindex="-1" aria-labelledby="withdraw-dialog-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/requests/{id}/withdraw(id=${request.id()})}">
+                <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5 fw-bold" id="withdraw-dialog-title">この申請を取り下げますか？</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <div class="modal-body">
+                    <p th:text="'「' + ${request.title()} + '」を取り下げます。取り下げた申請は元に戻せません。'"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
+                    <button type="submit" class="btn btn-primary">取り下げる</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    </th:block>
+    <th:block th:if="${canReview}">
+    <div class="modal fade" id="approve-dialog" tabindex="-1" aria-labelledby="approve-dialog-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/requests/{id}/approve(id=${request.id()})}">
+                <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5 fw-bold" id="approve-dialog-title">この申請を承認しますか？</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <div class="modal-body">
+                    <p th:text="'「' + ${request.title()} + '」を承認します。承認した申請は元に戻せません。'"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
+                    <button type="submit" class="btn btn-primary">承認する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="modal fade" id="reject-dialog" tabindex="-1" aria-labelledby="reject-dialog-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/requests/{id}/reject(id=${request.id()})}">
+                <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5 fw-bold" id="reject-dialog-title">この申請を却下しますか？</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <div class="modal-body">
+                    <p th:text="'「' + ${request.title()} + '」（' + ${request.requestTypeName()} + '・' + ${request.requesterName()} + '）を却下します。却下した申請は元に戻せず、申請者は再提出できません。'"></p>
+                        <label class="form-label" for="reject-dialog-comment">却下の理由<span class="small text-body-secondary ms-2">必須</span></label>
+                        <textarea id="reject-dialog-comment" name="reviewComment" class="form-control" rows="4" required placeholder="申請者に伝える理由を入力してください"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
+                    <button type="submit" class="btn btn-danger">却下する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="modal fade" id="remand-dialog" tabindex="-1" aria-labelledby="remand-dialog-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/requests/{id}/remand(id=${request.id()})}">
+                <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5 fw-bold" id="remand-dialog-title">この申請を差し戻しますか？</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <div class="modal-body">
+                    <p th:text="'「' + ${request.title()} + '」（' + ${request.requestTypeName()} + '・' + ${request.requesterName()} + '）を差し戻します。申請は下書きに戻り、申請者が修正して再提出できます。'"></p>
+                        <label class="form-label" for="remand-dialog-comment">差戻しの理由<span class="small text-body-secondary ms-2">必須</span></label>
+                        <textarea id="remand-dialog-comment" name="reviewComment" class="form-control" rows="4" required placeholder="申請者に伝える理由を入力してください"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
+                    <button type="submit" class="btn btn-primary">差し戻す</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    </th:block>
+
+    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="request-save-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
             <div class="d-flex">
                 <div class="toast-body" th:text="${message}">
                     申請を下書き保存しました。
                 </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
             </div>
         </div>
     </div>
 </main>
+</div>
 
 <footer th:replace="~{layout :: footer}"></footer>
 <script th:if="${message}">

@@ -48,6 +48,7 @@ public class DbLoginUserContextFactory {
     return new LoginUserContext(
         row.userId(),
         row.username(),
+        row.displayName(),
         row.email(),
         row.actorType(),
         row.companyId(),
@@ -93,6 +94,7 @@ public class DbLoginUserContextFactory {
         new LoginUserContext(
             row.userId(),
             row.username(),
+            row.displayName(),
             row.email(),
             row.actorType(),
             row.companyId(),

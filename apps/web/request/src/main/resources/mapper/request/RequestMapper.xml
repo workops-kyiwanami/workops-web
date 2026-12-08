@@ -18,6 +18,8 @@
             <arg column="submitted_at" javaType="java.time.LocalDateTime"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="purchase_status_code" javaType="java.lang.String"/>
+            <arg column="purchase_status_name" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -40,6 +42,7 @@
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
             <arg column="purchase_status_name" javaType="java.lang.String"/>
+            <arg column="purchase_status_code" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -68,7 +71,8 @@
         r.submitted_at AS submitted_at,
         r.created_at AS created_at,
         r.updated_at AS updated_at,
-        request_purchase_status.name AS purchase_status_name
+        request_purchase_status.name AS purchase_status_name,
+        r.purchase_status_code AS purchase_status_code
     </sql>
 
     <select id="findListByCompanyId" resultMap="RequestListItemMap">
@@ -85,7 +89,9 @@
             r.title AS title,
             r.submitted_at AS submitted_at,
             r.created_at AS created_at,
-            r.updated_at AS updated_at
+            r.updated_at AS updated_at,
+            r.purchase_status_code AS purchase_status_code,
+            request_purchase_status.name AS purchase_status_name
         FROM requests r
         INNER JOIN users requester
             ON requester.id = r.requester_user_id
@@ -97,6 +103,8 @@
         INNER JOIN request_statuses request_status
             ON request_status.code = r.status_code
             AND request_status.is_deleted = FALSE
+        LEFT JOIN request_purchase_statuses request_purchase_status
+            ON request_purchase_status.code = r.purchase_status_code
         WHERE r.company_id = #{companyId}
         ORDER BY r.created_at DESC, r.id DESC
     </select>

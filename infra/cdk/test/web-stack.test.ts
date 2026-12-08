@@ -92,7 +92,10 @@ describe('WorkOps WebStack', () => {
       Family: 'workops-dev-web',
       ContainerDefinitions: [
         Match.objectLike({
-          Environment: Match.arrayWith([Match.objectLike({ Name: 'WORKOPS_PURCHASE_APPROVAL_QUEUE_URL' })]),
+          Environment: Match.arrayWith([
+            Match.objectLike({ Name: 'WORKOPS_PURCHASE_APPROVAL_QUEUE_URL' }),
+            Match.objectLike({ Name: 'WORKOPS_PURCHASE_WEB_URL' }),
+          ]),
         }),
       ],
     });

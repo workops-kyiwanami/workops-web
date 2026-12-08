@@ -44,6 +44,16 @@ class RequestPurchaseIntegrationTests extends MapperIntegrationTestBase {
 
     assertThat(requestMapper.findDetailByIdAndCompanyId(requestId, KTHM).orElseThrow().purchaseStatusName())
         .isEqualTo("手配待ち");
+    assertThat(requestMapper.findDetailByIdAndCompanyId(requestId, KTHM).orElseThrow().purchaseStatusCode())
+        .isEqualTo("AWAITING_ARRANGEMENT");
+    assertThat(requestMapper.findListByCompanyId(KTHM))
+        .filteredOn(item -> item.id().equals(requestId))
+        .singleElement()
+        .satisfies(
+            item -> {
+              assertThat(item.purchaseStatusCode()).isEqualTo("AWAITING_ARRANGEMENT");
+              assertThat(item.purchaseStatusName()).isEqualTo("手配待ち");
+            });
     assertThat(requestPurchaseMapper.findUnsentOutboxForUpdate(100))
         .anySatisfy(
             item -> {
@@ -115,6 +125,10 @@ class RequestPurchaseIntegrationTests extends MapperIntegrationTestBase {
     Long second = assetIntakeCommandService.register(KTHM, registration);
 
     assertThat(second).isEqualTo(first);
+    assertThat(assetIntakeMapper.countPendingByCompanyId(KTHM))
+        .isEqualTo(assetIntakeMapper.findPendingListByCompanyId(KTHM).size());
+    assertThat(assetIntakeMapper.countPendingByCompanyId(AOBA))
+        .isEqualTo(assetIntakeMapper.findPendingListByCompanyId(AOBA).size());
     assertThat(assetIntakeMapper.findPendingListByCompanyId(KTHM))
         .filteredOn(item -> item.receiptId().equals(9001L))
         .hasSize(1);

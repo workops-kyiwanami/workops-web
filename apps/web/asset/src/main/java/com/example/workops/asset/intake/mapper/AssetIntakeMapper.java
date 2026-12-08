@@ -13,6 +13,8 @@ public interface AssetIntakeMapper {
 
   List<AssetIntakeListItem> findPendingListByCompanyId(@Param("companyId") Long companyId);
 
+  long countPendingByCompanyId(@Param("companyId") Long companyId);
+
   Optional<AssetIntakeListItem> findPendingByIdAndCompanyId(
       @Param("id") Long id, @Param("companyId") Long companyId);
 

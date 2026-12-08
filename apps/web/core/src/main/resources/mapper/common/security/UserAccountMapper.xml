@@ -7,6 +7,7 @@
         <constructor>
             <arg column="user_id" javaType="java.lang.Long"/>
             <arg column="username" javaType="java.lang.String"/>
+            <arg column="display_name" javaType="java.lang.String"/>
             <arg column="email" javaType="java.lang.String"/>
             <arg column="actor_type" javaType="java.lang.String"/>
             <arg column="company_id" javaType="java.lang.Long"/>
@@ -24,6 +25,7 @@
         SELECT
             u.id AS user_id,
             u.username AS username,
+            u.name AS display_name,
             u.email AS email,
             u.actor_type AS actor_type,
             u.company_id AS company_id

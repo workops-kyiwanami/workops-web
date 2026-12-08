@@ -609,6 +609,7 @@ class UserAdminServiceTests {
         new LoginUserContext(
             userId,
             "test-user",
+            "test-user",
             "test-user@example.local",
             actorType,
             companyId,

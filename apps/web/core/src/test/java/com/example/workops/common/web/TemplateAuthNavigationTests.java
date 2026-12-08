@@ -34,15 +34,15 @@ class TemplateAuthNavigationTests {
 
     assertThat(template)
         .contains(
-            "th:if=\"${canViewRequests}\"",
-            "th:if=\"${canViewAssets}\"",
-            "th:if=\"${canManageRequestTypes}\"",
-            "th:if=\"${canManageAssetCategories}\"",
-            "th:if=\"${canManagePlatformCompanies}\"",
-            "th:if=\"${canManagePlatformDepartments}\"",
-            "th:if=\"${canManageTenantDepartments}\"",
-            "th:if=\"${canManagePlatformUsers}\"",
-            "th:if=\"${canManageTenantUsers}\"");
+            "th:if=\"${nav.requests}\"",
+            "th:if=\"${nav.assets}\"",
+            "th:if=\"${nav.requestTypes}\"",
+            "th:if=\"${nav.assetIntakes}\"",
+            "th:if=\"${nav.assetCategories}\"",
+            "th:if=\"${nav.purchaseApp()}\"",
+            "th:if=\"${nav.adminApp()}\"",
+            "th:if=\"${nav.companies}\"",
+            "th:if=\"${nav.departments}\"");
     assertThat(template)
         .doesNotContain(
             "sec:authorize",

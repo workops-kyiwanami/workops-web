@@ -50,7 +50,7 @@ class MethodSecurityPreAuthorizeTests {
 
   private LoginUserContext loginUserContext(List<PermissionSetContext> permissionSets) {
     return new LoginUserContext(
-        1L, "kthm-user", "kthm-user@example.local", "TENANT", 1L, permissionSets);
+        1L, "kthm-user", "kthm-user", "kthm-user@example.local", "TENANT", 1L, permissionSets);
   }
 
   @Configuration

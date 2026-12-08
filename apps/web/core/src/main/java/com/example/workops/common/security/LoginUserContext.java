@@ -10,6 +10,7 @@ import java.util.List;
  *
  * @param userId WorkOps DBのユーザーID
  * @param username WorkOps DB由来のユーザー名
+ * @param displayName WorkOps DB由来の表示名。画面のヘッダーに出す
  * @param email WorkOps DB由来のメールアドレス
  * @param actorType {@code PLATFORM} または {@code TENANT}
  * @param companyId TENANTユーザーの所属会社ID。PLATFORMユーザーではnull
@@ -18,6 +19,7 @@ import java.util.List;
 public record LoginUserContext(
     Long userId,
     String username,
+    String displayName,
     String email,
     String actorType,
     Long companyId,

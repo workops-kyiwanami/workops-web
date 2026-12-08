@@ -1,24 +1,21 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('資産一覧')}"></head>
-<body class="bg-body-tertiary">
-<header th:replace="~{layout :: header}"></header>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+<header th:replace="~{layout :: header('asset')}"></header>
 
-<main class="container-fluid px-4 py-4">
-    <section class="workops-page-title mb-4">
-        <p class="text-secondary mb-1">Asset Management</p>
-        <h1 class="h3 mb-2">資産一覧</h1>
-        <p class="text-secondary mb-0">所属会社内の未削除資産を表示します。</p>
-    </section>
+<div class="d-md-flex flex-grow-1">
+<nav th:replace="~{layout :: sidenav('asset', 'assets')}"></nav>
+<main class="flex-grow-1 px-4 py-4">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="h3 fw-bold mb-0">資産</h1>
+        <a th:if="${canCreate}" class="btn btn-primary ms-auto" th:href="@{/assets/new}">資産を登録</a>
+    </div>
 
     <section class="card">
         <div class="card-body">
-            <div class="d-flex justify-content-end gap-2 mb-3">
-                <a th:if="${canCreate}" class="btn btn-primary btn-sm" th:href="@{/assets/new}">新規作成</a>
-                <a th:if="${canCreate}" class="btn btn-outline-primary btn-sm" th:href="@{/asset-intakes}">受け入れ待ち</a>
-            </div>
 
-            <form class="border rounded p-3 mb-3 bg-body" method="get" th:action="@{/assets}" th:object="${assetSearchForm}">
+            <form class="border rounded p-3 mb-3 bg-body-tertiary" method="get" th:action="@{/assets}" th:object="${assetSearchForm}">
                 <div class="row g-3 align-items-end">
                     <div class="col-12 col-md-3">
                         <label for="assetCode" class="form-label">資産コード</label>
@@ -35,7 +32,7 @@
                                th:field="*{assetName}">
                     </div>
                     <div class="col-12 col-md-2">
-                        <label for="assetCategoryId" class="form-label">カテゴリ</label>
+                        <label for="assetCategoryId" class="form-label">資産分類</label>
                         <select id="assetCategoryId" class="form-select" th:field="*{assetCategoryId}">
                             <option value="">すべて</option>
                             <option th:each="option : ${assetCategoryOptions}"
@@ -53,7 +50,7 @@
                         </select>
                     </div>
                     <div class="col-12 col-md-2">
-                        <label for="statusCode" class="form-label">ステータス</label>
+                        <label for="statusCode" class="form-label">状態</label>
                         <select id="statusCode" class="form-select" th:field="*{statusCode}">
                             <option value="">すべて</option>
                             <option th:each="option : ${statusOptions}"
@@ -68,42 +65,36 @@
                 </div>
             </form>
 
-            <div th:if="${assets.isEmpty()}" class="text-secondary">
+            <div th:if="${assets.isEmpty()}" class="text-body-secondary text-center py-4">
                 表示できる資産はありません。
             </div>
 
             <div th:unless="${assets.isEmpty()}" class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table align-middle mb-0">
                     <thead>
                     <tr>
                         <th scope="col">資産コード</th>
                         <th scope="col">資産名</th>
-                        <th scope="col">カテゴリ</th>
+                        <th scope="col">資産分類</th>
                         <th scope="col">管理部署</th>
-                        <th scope="col">ステータス</th>
-                        <th scope="col">作成日時</th>
-                        <th scope="col">更新日時</th>
-                        <th scope="col">詳細</th>
+                        <th scope="col">状態</th>
+                        <th scope="col" class="text-end">作成日時</th>
+                        <th scope="col" class="text-end">更新日時</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="asset : ${assets}">
-                        <td th:text="${asset.code()}">KTHM-NB-001</td>
+                        <td class="ws-num"><a th:href="@{/assets/{id}(id=${asset.id()})}" th:text="${asset.code()}">KTHM-NB-001</a></td>
                         <td th:text="${asset.name()}">営業部ノートPC</td>
                         <td>
                             <span th:text="${asset.assetCategoryName() + (asset.assetCategoryIsDeleted() == true ? '（削除済み）' : '')}">ノートPC</span>
-                            <span class="text-secondary d-block small" th:text="${asset.assetCategoryCode()}">NOTE_PC</span>
                         </td>
-                        <td th:text="${asset.departmentName() != null ? asset.departmentName() : '-'}">情報システム部</td>
+                        <td th:text="${asset.departmentName() != null ? asset.departmentName() : '—'}">情報システム部</td>
                         <td>
-                            <span th:text="${asset.statusName()}">利用可能</span>
-                            <span class="text-secondary d-block small" th:text="${asset.statusCode()}">AVAILABLE</span>
+                            <span th:replace="~{layout :: statusBadge(${asset.statusCode()}, ${asset.statusName()})}">利用可能</span>
                         </td>
-                        <td th:text="${#temporals.format(asset.createdAt(), 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</td>
-                        <td th:text="${#temporals.format(asset.updatedAt(), 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</td>
-                        <td>
-                            <a class="btn btn-outline-primary btn-sm" th:href="@{/assets/{id}(id=${asset.id()})}">詳細</a>
-                        </td>
+                        <td class="ws-num text-end" th:text="${#temporals.format(asset.createdAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
+                        <td class="ws-num text-end" th:text="${#temporals.format(asset.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
                     </tr>
                     </tbody>
                 </table>
@@ -111,17 +102,18 @@
         </div>
     </section>
 
-    <div th:if="${message}" class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="asset-list-toast" class="toast text-bg-success border-0" role="status" data-bs-delay="4000">
+    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="asset-list-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
             <div class="d-flex">
                 <div class="toast-body" th:text="${message}">
                     資産を削除しました。
                 </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
             </div>
         </div>
     </div>
 </main>
+</div>
 
 <footer th:replace="~{layout :: footer}"></footer>
 <script th:if="${message}">

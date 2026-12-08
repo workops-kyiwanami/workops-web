@@ -648,6 +648,7 @@ class RequestCommandServiceTests {
         new LoginUserContext(
             userId,
             "test-user",
+            "test-user",
             "test-user@example.local",
             "TENANT",
             companyId,
@@ -681,7 +682,7 @@ class RequestCommandServiceTests {
         null,
         LocalDateTime.of(2026, 5, 1, 9, 0),
         LocalDateTime.of(2026, 5, 1, 9, 0),
-        null);
+        null, null);
   }
 
   @Configuration

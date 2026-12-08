@@ -105,6 +105,7 @@ class CognitoLogoutSuccessHandlerTests {
     return new LoginUserContext(
         1L,
         "test-user",
+        "test-user",
         "test-user@example.local",
         actorType,
         null,

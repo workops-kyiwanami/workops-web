@@ -1,22 +1,23 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('申請種別一覧')}"></head>
-<body class="bg-body-tertiary">
-<header th:replace="~{layout :: header}"></header>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+<header th:replace="~{layout :: header('request')}"></header>
 
-<main class="container-fluid px-4 py-4">
+<div class="d-md-flex flex-grow-1">
+<nav th:replace="~{layout :: sidenav('request', 'request-types')}"></nav>
+<main class="flex-grow-1 px-4 py-4">
     <div th:if="${_csrf != null}" class="d-none" th:data-csrf-name="${_csrf.parameterName}" th:data-csrf-token="${_csrf.token}"></div>
-    <section class="workops-page-title mb-4">
-        <p class="text-secondary mb-1">Master Management</p>
-        <h1 class="h3 mb-2">申請種別一覧</h1>
-        <p class="text-secondary mb-0">所属会社内の申請種別を管理します。</p>
-    </section>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <h1 class="h3 fw-bold mb-0">申請種別</h1>
+        <div class="d-flex flex-wrap gap-2 ms-auto">
+            <a class="btn btn-primary" th:href="@{/masters/request-types/new}">申請種別を登録</a>
+        </div>
+    </div>
+    <p class="text-body-secondary mb-4">所属会社内の申請種別を管理します。</p>
 
     <section class="card">
         <div class="card-body">
-            <div class="d-flex justify-content-end mb-3">
-                <a class="btn btn-primary btn-sm" th:href="@{/masters/request-types/new}">新規作成</a>
-            </div>
 
             <form class="border rounded p-3 mb-3 bg-body" method="get" th:action="@{/masters/request-types}" th:object="${requestTypeSearchForm}">
                 <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
@@ -34,12 +35,12 @@
                 </div>
             </form>
 
-            <div th:if="${requestTypes.isEmpty()}" class="text-secondary">
+            <div th:if="${requestTypes.isEmpty()}" class="text-body-secondary">
                 表示できる申請種別はありません。
             </div>
 
             <div th:unless="${requestTypes.isEmpty()}" class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table align-middle mb-0">
                     <thead>
                     <tr>
                         <th scope="col">コード</th>
@@ -59,11 +60,10 @@
                         <td th:text="${requestType.sortOrder()}">10</td>
                         <td th:text="${requestType.isPurchaseRequired()} ? 'あり' : '—'">あり</td>
                         <td>
-                            <span th:if="${requestType.isDeleted()}" class="badge text-bg-secondary">削除済み</span>
-                            <span th:unless="${requestType.isDeleted()}" class="badge text-bg-success">有効</span>
+                            <span th:replace="~{layout :: statusBadge(${requestType.isDeleted()} ? 'DELETED' : 'ACTIVE', ${requestType.isDeleted()} ? '削除済み' : '有効')}">有効</span>
                         </td>
-                        <td th:text="${#temporals.format(requestType.createdAt(), 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</td>
-                        <td th:text="${#temporals.format(requestType.updatedAt(), 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</td>
+                        <td class="ws-num" th:text="${#temporals.format(requestType.createdAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
+                        <td class="ws-num" th:text="${#temporals.format(requestType.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
                         <td>
                             <div class="d-flex gap-2">
                                 <a th:unless="${requestType.isDeleted()}"
@@ -96,15 +96,15 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5">申請種別を削除します</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h2 class="modal-title fs-5 fw-bold">申請種別を削除しますか？</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-2">この申請種別を削除してよろしいですか？</p>
                     <p class="mb-0 fw-semibold" th:text="${requestType.code() + ' / ' + requestType.name()}">EQUIPMENT_PURCHASE / 備品購入申請</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">キャンセル</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
                     <form method="post" th:action="@{/masters/request-types/{id}/delete(id=${requestType.id()})}">
                         <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <button type="submit" class="btn btn-danger">削除する</button>
@@ -122,15 +122,15 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5">申請種別を復活します</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h2 class="modal-title fs-5 fw-bold">申請種別を復活しますか？</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-2">この申請種別を復活してよろしいですか？</p>
                     <p class="mb-0 fw-semibold" th:text="${requestType.code() + ' / ' + requestType.name()}">EQUIPMENT_PURCHASE / 備品購入申請</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">キャンセル</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
                     <form method="post" th:action="@{/masters/request-types/{id}/restore(id=${requestType.id()})}">
                         <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <button type="submit" class="btn btn-primary">復活する</button>
@@ -140,17 +140,18 @@
         </div>
     </div>
 
-    <div th:if="${message}" class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="request-type-list-toast" class="toast text-bg-success border-0" role="status" data-bs-delay="4000">
+    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="request-type-list-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
             <div class="d-flex">
                 <div class="toast-body" th:text="${message}">
                     申請種別を更新しました。
                 </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
             </div>
         </div>
     </div>
 </main>
+</div>
 
 <footer th:replace="~{layout :: footer}"></footer>
 <script th:if="${message}">

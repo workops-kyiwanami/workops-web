@@ -20,4 +20,5 @@ public record RequestDetail(
     LocalDateTime submittedAt,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
-    String purchaseStatusName) {}
+    String purchaseStatusName,
+    String purchaseStatusCode) {}

@@ -20,6 +20,7 @@ import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2Clien
 import org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.web.csrf.DefaultCsrfToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
       OAuth2ClientWebSecurityAutoConfiguration.class
     })
 @AutoConfigureMockMvc(addFilters = false)
+@Import(NavigationConfiguration.class)
 class HomeControllerWebTests {
 
   @Autowired private MockMvc mockMvc;
@@ -39,6 +41,8 @@ class HomeControllerWebTests {
   @MockitoBean private CurrentUserProvider currentUserProvider;
 
   @MockitoBean private ApplicationExceptionLogger applicationExceptionLogger;
+
+  @MockitoBean private NavigationCountProvider navigationCountProvider;
 
   @Test
   void platformAdminHomeRendersOnlyPlatformLinks() throws Exception {
@@ -49,8 +53,8 @@ class HomeControllerWebTests {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("申請管理と資産管理の日常業務を一つの画面から始められます。")))
         .andExpect(content().string(containsString("href=\"/admin/companies\"")))
-        .andExpect(content().string(containsString("href=\"/admin/companies/1/departments\"")))
         .andExpect(content().string(containsString("href=\"/admin/users\"")))
+        .andExpect(content().string(not(containsString("href=\"/admin/companies/1/departments\""))))
         .andExpect(content().string(not(containsString("href=\"/requests\""))))
         .andExpect(content().string(not(containsString("href=\"/assets\""))))
         .andExpect(content().string(not(containsString("href=\"/masters/request-types\""))))
@@ -133,6 +137,7 @@ class HomeControllerWebTests {
     }
     return new LoginUserContext(
         10L,
+        "user",
         "user",
         "user@example.com",
         actorType,
