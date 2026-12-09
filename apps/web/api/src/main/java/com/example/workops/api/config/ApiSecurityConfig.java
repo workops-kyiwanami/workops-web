@@ -42,7 +42,7 @@ public class ApiSecurityConfig {
 
   @Bean
   @Profile("local")
-  SecurityFilterChain localApiSecurityFilterChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain localSecurityFilterChain(HttpSecurity http) throws Exception {
     http.addFilterBefore(new LocalApiAuthenticationFilter(), AnonymousAuthenticationFilter.class)
         .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
         .sessionManagement(

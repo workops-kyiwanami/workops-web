@@ -32,7 +32,7 @@ class LocalApiSecurityTests {
   @MockitoBean private UserQueryService userQueryService;
 
   @Test
-  void userCopyIsReturnedWithoutToken() throws Exception {
+  void returnsWithoutToken() throws Exception {
     when(userQueryService.findByCognitoSub(SUB))
         .thenReturn(
             Optional.of(
