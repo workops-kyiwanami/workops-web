@@ -133,6 +133,29 @@ curl.exe -s http://localhost:8081/api/users/by-sub/00000000-0000-0000-0000-00000
 
 利用者の写し（JSON）が返れば起動確認は完了です。
 
+### 購買への承認の受け渡し（SQS）
+
+承認した申請を購買へ渡すSQSは、手元ではAWS Emulator（AWS公式のローカルエミュレーター）で代わりを立てます。
+AWS Emulatorと承認キューは、workops-purchaseの`docker compose up -d mysql api`で起動します（キューは起動のたびに作り直されます）。
+WorkOpsはホストで動くため、`app`を起動する前に、同じPowerShellで次の環境変数を設定します。
+資格情報・設定・トラストストアは、AWS Emulatorが起動のたびに`%USERPROFILE%\.aws\emulator\9297`へ書き出します。
+
+本物のAWSの資格情報を指す環境変数（`AWS_PROFILE`など）が残っていると、AWS Emulatorの資格情報ファイルにないプロファイルを探して送信に失敗するため、先に外します。
+
+```powershell
+Remove-Item Env:AWS_PROFILE, Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN -ErrorAction SilentlyContinue
+$emulator = "$env:USERPROFILE\.aws\emulator\9297"
+$env:WORKOPS_PURCHASE_APPROVAL_QUEUE_URL = "https://127.0.0.1:9297/000000000000/purchase-approval"
+$env:AWS_REGION = "ap-northeast-1"
+$env:AWS_ENDPOINT_URL_SQS = "https://127.0.0.1:9297"
+$env:AWS_SHARED_CREDENTIALS_FILE = "$emulator\emulator_credentials"
+$env:AWS_CONFIG_FILE = "$emulator\config"
+.\mvnw.cmd -pl app spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.jvmArguments=-Djavax.net.ssl.trustStore=$emulator\truststore.p12 -Djavax.net.ssl.trustStoreType=PKCS12"
+```
+
+トラストストアはJVMの既定のものを置き換えるため、起動したWorkOpsはAWS Emulator以外へHTTPSでつなげません。Maven自身には効かないよう、`jvmArguments`でアプリのJVMだけに渡します。
+`WORKOPS_PURCHASE_APPROVAL_QUEUE_URL`を設定しなければ、これまでどおり送信待ちはDBに残ります。
+
 ## local疑似ユーザー
 
 localプロファイルの既定ユーザーは、北浜精密機器株式会社の管理者です。
