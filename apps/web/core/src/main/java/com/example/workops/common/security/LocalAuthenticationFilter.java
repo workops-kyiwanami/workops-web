@@ -5,26 +5,24 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** local profileでDB由来ユーザーをSpring Securityの現在ユーザーとして設定するFilter。 */
-@Component
-@Profile("local")
-public class LocalAuthenticationFilter extends OncePerRequestFilter {
+/**
+ * local profileでDB由来ユーザーをSpring Securityの現在ユーザーとして設定するFilter。
+ *
+ * <p>Beanにするとサーブレットのフィルターにも登録されるため、{@link SecurityConfig} の中で作る。
+ */
+class LocalAuthenticationFilter extends OncePerRequestFilter {
 
   private final DbLoginUserContextFactory dbLoginUserContextFactory;
   private final WorkOpsAuthenticationFactory workOpsAuthenticationFactory;
   private final String localCognitoSub;
 
-  public LocalAuthenticationFilter(
+  LocalAuthenticationFilter(
       DbLoginUserContextFactory dbLoginUserContextFactory,
       WorkOpsAuthenticationFactory workOpsAuthenticationFactory,
-      @Value("${WORKOPS_LOCAL_COGNITO_SUB:00000000-0000-0000-0000-000000000003}")
-          String localCognitoSub) {
+      String localCognitoSub) {
     this.dbLoginUserContextFactory = dbLoginUserContextFactory;
     this.workOpsAuthenticationFactory = workOpsAuthenticationFactory;
     this.localCognitoSub = localCognitoSub;

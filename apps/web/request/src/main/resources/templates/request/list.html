@@ -39,6 +39,9 @@
                     <td th:text="${request.requestTypeName() + (request.requestTypeIsDeleted() == true ? '（削除済み）' : '')}">備品購入申請</td>
                     <td class="text-nowrap">
                         <span th:replace="~{layout :: statusBadge(${request.statusCode()}, ${request.statusName()})}">下書き</span>
+                        <!-- 差戻しは状態ではない。差し戻された申請は下書きに戻り、理由が残る。理由は詳細画面に出す。 -->
+                        <span th:if="${request.statusCode() == 'DRAFT' && request.reviewComment() != null && request.reviewComment() != ''}"
+                              class="small fw-bold text-warning-emphasis ms-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="align-text-bottom"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>差戻し</span>
                         <th:block th:if="${request.purchaseStatusCode() != null}">
                             <span class="small text-body-secondary ms-1">購買</span>
                             <span th:replace="~{layout :: statusBadge(${request.purchaseStatusCode()}, ${request.purchaseStatusName()})}">手配待ち</span>

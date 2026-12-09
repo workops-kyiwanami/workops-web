@@ -191,7 +191,7 @@ class RequestQueryServiceTests {
         "申請件名",
         null,
         LocalDateTime.of(2026, 5, 1, 9, 0),
-        LocalDateTime.of(2026, 5, 1, 9, 0), null, null);
+        LocalDateTime.of(2026, 5, 1, 9, 0), null, null, null);
   }
 
   private RequestDetail requestDetail(Long id, Long requesterUserId, String statusCode) {

@@ -297,7 +297,7 @@ class RequestControllerTests {
         "申請件名",
         LocalDateTime.of(2026, 1, 1, 9, 0),
         LocalDateTime.of(2026, 1, 1, 9, 0),
-        LocalDateTime.of(2026, 1, 1, 9, 0), null, null);
+        LocalDateTime.of(2026, 1, 1, 9, 0), null, null, null);
   }
 
   private RequestDetail requestDetail(Long id, Long requesterUserId, String statusCode) {

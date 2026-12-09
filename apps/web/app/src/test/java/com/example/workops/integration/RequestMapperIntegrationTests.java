@@ -56,6 +56,23 @@ class RequestMapperIntegrationTests extends MapperIntegrationTestBase {
   }
 
   @Test
+  void remandedRequestKeepsReason() {
+    requestMapper.insertDraft(1L, 2L, null, 1L, "差戻し申請", "内容", 2L, 2L);
+    Long requestId = requestMapper.findLastInsertId();
+    requestMapper.submitDraftByIdAndCompanyId(requestId, 1L, 2L, LocalDateTime.now(), 2L);
+    requestMapper.remandSubmittedByIdAndCompanyId(requestId, 1L, "数量を直してください", 3L);
+
+    // 一覧は、下書きに戻った申請の差戻しの理由を持つ。
+    assertThat(requestMapper.findListByCompanyId(1L))
+        .anySatisfy(
+            item -> {
+              assertThat(item.id()).isEqualTo(requestId);
+              assertThat(item.statusCode()).isEqualTo("DRAFT");
+              assertThat(item.reviewComment()).isEqualTo("数量を直してください");
+            });
+  }
+
+  @Test
   void requestMapperShowsParentRequestWhenLinkedAssetIsDeletedAndExcludesItFromOptions() {
     Long assetId = createAsset("KTHM-M8-DELETED-ASSET");
     requestMapper.insertDraft(1L, 2L, assetId, 1L, "削除済み資産参照申請", "削除済み資産参照申請内容", 2L, 2L);

@@ -20,6 +20,7 @@
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
             <arg column="purchase_status_code" javaType="java.lang.String"/>
             <arg column="purchase_status_name" javaType="java.lang.String"/>
+            <arg column="review_comment" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -91,7 +92,8 @@
             r.created_at AS created_at,
             r.updated_at AS updated_at,
             r.purchase_status_code AS purchase_status_code,
-            request_purchase_status.name AS purchase_status_name
+            request_purchase_status.name AS purchase_status_name,
+            r.review_comment AS review_comment
         FROM requests r
         INNER JOIN users requester
             ON requester.id = r.requester_user_id

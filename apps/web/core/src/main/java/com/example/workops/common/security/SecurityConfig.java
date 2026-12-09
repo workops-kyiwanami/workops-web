@@ -1,5 +1,6 @@
 package com.example.workops.common.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -61,8 +62,16 @@ public class SecurityConfig {
   @Bean
   @Profile("local")
   public SecurityFilterChain localSecurityFilterChain(
-      HttpSecurity http, LocalAuthenticationFilter localAuthenticationFilter) throws Exception {
-    http.addFilterBefore(localAuthenticationFilter, AnonymousAuthenticationFilter.class)
+      HttpSecurity http,
+      DbLoginUserContextFactory dbLoginUserContextFactory,
+      WorkOpsAuthenticationFactory workOpsAuthenticationFactory,
+      @Value("${WORKOPS_LOCAL_COGNITO_SUB:00000000-0000-0000-0000-000000000003}")
+          String localCognitoSub)
+      throws Exception {
+    http.addFilterBefore(
+            new LocalAuthenticationFilter(
+                dbLoginUserContextFactory, workOpsAuthenticationFactory, localCognitoSub),
+            AnonymousAuthenticationFilter.class)
         .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll());
     return http.build();
   }
