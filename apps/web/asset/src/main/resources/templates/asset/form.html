@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <h1 class="h3 fw-bold mb-0" th:text="${edit} ? '資産編集' : '資産登録'">資産登録</h1>
+        <h1 class="fs-4 fw-bold mb-0" th:text="${edit} ? '資産編集' : '資産登録'">資産登録</h1>
     </div>
     <p class="text-body-secondary mb-4">所属会社内の資産情報を保存します。</p>
 
@@ -24,7 +24,7 @@
                 <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
                 <div class="mb-3">
-                    <label for="code" class="form-label">資産コード</label>
+                    <label for="code" class="form-label">資産コード<span class="ms-2 small text-body-secondary">必須</span></label>
                     <input id="code"
                            type="text"
                            class="form-control"
@@ -36,7 +36,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="name" class="form-label">資産名</label>
+                    <label for="name" class="form-label">資産名<span class="ms-2 small text-body-secondary">必須</span></label>
                     <input id="name"
                            type="text"
                            class="form-control"
@@ -48,7 +48,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="assetCategoryId" class="form-label">資産カテゴリ</label>
+                    <label for="assetCategoryId" class="form-label">資産分類<span class="ms-2 small text-body-secondary">必須</span></label>
                     <select id="assetCategoryId"
                             class="form-select"
                             th:field="*{assetCategoryId}"
@@ -59,7 +59,7 @@
                                 th:text="${option.name()}">ノートPC</option>
                     </select>
                     <div class="invalid-feedback" th:if="${#fields.hasErrors('assetCategoryId')}" th:errors="*{assetCategoryId}">
-                        資産カテゴリを選択してください。
+                        資産分類を選択してください。
                     </div>
                 </div>
 
@@ -80,7 +80,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="statusCode" class="form-label">資産ステータス</label>
+                    <label for="statusCode" class="form-label">資産ステータス<span class="ms-2 small text-body-secondary">必須</span></label>
                     <select id="statusCode"
                             class="form-select"
                             th:field="*{statusCode}"
@@ -107,10 +107,10 @@
                     </div>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary" th:text="${edit} ? '更新' : '登録'">登録</button>
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
                     <a class="btn btn-outline-secondary"
                        th:href="${edit} ? @{/assets/{id}(id=${assetId})} : @{/assets}">やめる</a>
+                    <button type="submit" class="btn btn-primary" th:text="${edit} ? '更新' : '登録'">登録</button>
                 </div>
             </form>
         </div>

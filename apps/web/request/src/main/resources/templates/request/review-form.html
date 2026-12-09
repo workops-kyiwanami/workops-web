@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <h1 class="h3 fw-bold mb-0" th:text="${pageTitle}">申請却下</h1>
+        <h1 class="fs-4 fw-bold mb-0" th:text="${pageTitle}">申請却下</h1>
     </div>
     <p class="text-body-secondary mb-4" th:text="${request.title()}">申請タイトル</p>
 
@@ -37,7 +37,7 @@
                 <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
                 <div class="mb-4">
-                    <label for="reviewComment" class="form-label" th:text="${commentLabel}">理由</label>
+                    <label for="reviewComment" class="form-label"><span th:text="${commentLabel}">理由</span><span class="ms-2 small text-body-secondary">必須</span></label>
                     <textarea id="reviewComment"
                               class="form-control"
                               rows="6"
@@ -48,9 +48,9 @@
                     </div>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary" th:text="${submitLabel}">却下</button>
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
                     <a class="btn btn-outline-secondary" th:href="@{/requests/{id}(id=${request.id()})}">やめる</a>
+                    <button type="submit" class="btn btn-primary" th:text="${submitLabel}">却下</button>
                 </div>
             </form>
         </div>

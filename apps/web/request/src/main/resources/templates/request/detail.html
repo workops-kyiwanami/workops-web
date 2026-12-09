@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <h1 class="h3 fw-bold mb-0 me-2" th:text="${request.title()}">申請詳細</h1>
+        <h1 class="fs-4 fw-bold mb-0 me-2" th:text="${request.title()}">申請詳細</h1>
         <span th:replace="~{layout :: statusBadge(${request.statusCode()}, ${request.statusName()})}">下書き</span>
         <th:block th:if="${request.purchaseStatusCode() != null}">
             <span class="small text-body-secondary ms-1">購買</span>

@@ -223,7 +223,7 @@ public class AssetCommandService {
     if (!assetMapper.existsAssetCategoryByIdAndCompanyId(
         assetCategoryId, currentUser.companyId())) {
       logRejected(currentUser, operation, targetId, REASON_INVALID_ASSET_CATEGORY);
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "資産カテゴリが不正です。");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "資産分類が不正です。");
     }
   }
 

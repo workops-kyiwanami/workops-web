@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 public record AssetIntakeForm(
     @NotBlank(message = "資産コードを入力してください。") @Size(max = 50, message = "資産コードは50文字以内で入力してください。")
         String code,
-    @NotNull(message = "資産カテゴリを選択してください。") Long assetCategoryId,
+    @NotNull(message = "資産分類を選択してください。") Long assetCategoryId,
     Long departmentId) {
 
   public static AssetIntakeForm empty() {

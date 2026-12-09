@@ -22,7 +22,7 @@
 <!--/* app：表示中のアプリ（top・request・asset・admin）。アプリの切替で選択中にする。 */-->
 <header th:fragment="header(app)" class="workops-header navbar navbar-expand-md bg-body border-bottom py-0">
     <div class="container-fluid px-4 align-self-stretch">
-        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold py-3" th:href="@{/}">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" th:href="@{/}">
             <picture>
                 <source th:srcset="@{/img/workops-symbol-dark.svg}" media="(prefers-color-scheme: dark)">
                 <img th:src="@{/img/workops-symbol.svg}" alt="">

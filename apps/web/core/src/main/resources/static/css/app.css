@@ -178,8 +178,15 @@
   white-space: nowrap;
 }
 
+/* ヘッダー：高さ56px、ブランド名18px、アプリの切替14px（デザインシステムの AppHeader） */
+.workops-header {
+  --bs-navbar-brand-font-size: 18px;
+  --bs-navbar-brand-padding-y: 0;
+  min-height: 56px;
+}
 /* ヘッダー（nav-underline）：選択中のアプリは太字と下端の藍の線。下線の位置をヘッダーの下端にそろえる */
 .workops-header .nav-underline {
+  --bs-nav-link-font-size: 14px;
   --bs-nav-underline-gap: 1.5rem;
   --bs-nav-link-color: var(--bs-secondary-color);
   --bs-nav-link-hover-color: var(--bs-body-color);
@@ -218,4 +225,8 @@ h1,
 h2,
 .navbar-brand {
   font-feature-settings: "palt";
+}
+/* ページ見出しは24px・行高34px（大きさは fs-4 で決める） */
+h1 {
+  line-height: 34px;
 }

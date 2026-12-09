@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <h1 class="h3 fw-bold mb-0 me-2" th:text="${asset.name()}">資産詳細</h1>
+        <h1 class="fs-4 fw-bold mb-0 me-2" th:text="${asset.name()}">資産詳細</h1>
         <span th:replace="~{layout :: statusBadge(${asset.statusCode()}, ${asset.statusName()})}">利用可能</span>
         <div class="d-flex flex-wrap gap-2 ms-auto">
             <a th:if="${canChangeStatus}" class="btn btn-outline-secondary" th:href="@{/assets/{id}/status(id=${asset.id()})}">状態変更</a>

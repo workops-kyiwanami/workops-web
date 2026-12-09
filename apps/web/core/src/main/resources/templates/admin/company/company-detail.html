@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <h1 class="h3 fw-bold mb-0 me-2" th:text="${company.name()}">会社詳細</h1>
+        <h1 class="fs-4 fw-bold mb-0 me-2" th:text="${company.name()}">会社詳細</h1>
         <th:block th:if="${company.isDeleted()}"><span th:replace="~{layout :: statusBadge('DELETED', '削除済み')}">削除済み</span></th:block>
         <div class="d-flex flex-wrap gap-2 ms-auto">
             <a class="btn btn-outline-secondary"

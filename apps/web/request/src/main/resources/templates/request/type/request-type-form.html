@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <h1 class="h3 fw-bold mb-0" th:text="${edit} ? '申請種別編集' : '申請種別登録'">申請種別登録</h1>
+        <h1 class="fs-4 fw-bold mb-0" th:text="${edit} ? '申請種別編集' : '申請種別登録'">申請種別登録</h1>
     </div>
     <p class="text-body-secondary mb-4">所属会社内の申請種別を保存します。</p>
 
@@ -24,7 +24,7 @@
                 <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
                 <div class="mb-3">
-                    <label for="code" class="form-label">申請種別コード</label>
+                    <label for="code" class="form-label">申請種別コード<span class="ms-2 small text-body-secondary">必須</span></label>
                     <input id="code"
                            type="text"
                            class="form-control"
@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="name" class="form-label">申請種別名</label>
+                    <label for="name" class="form-label">申請種別名<span class="ms-2 small text-body-secondary">必須</span></label>
                     <input id="name"
                            type="text"
                            class="form-control"
@@ -49,7 +49,7 @@
                 </div>
 
                 <div class="mb-4">
-                    <label for="sortOrder" class="form-label">表示順</label>
+                    <label for="sortOrder" class="form-label">表示順<span class="ms-2 small text-body-secondary">必須</span></label>
                     <input id="sortOrder"
                            type="number"
                            class="form-control"
@@ -65,9 +65,9 @@
                     <label for="purchaseRequired" class="form-check-label">購買手配あり（承認すると購買に送る）</label>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary" th:text="${edit} ? '更新' : '登録'">登録</button>
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
                     <a class="btn btn-outline-secondary" th:href="@{/masters/request-types}">やめる</a>
+                    <button type="submit" class="btn btn-primary" th:text="${edit} ? '更新' : '登録'">登録</button>
                 </div>
             </form>
         </div>
