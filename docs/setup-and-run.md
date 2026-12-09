@@ -11,7 +11,7 @@
 - Apache Maven
 - PowerShell
 
-`apps/web`はMaven Wrapperを使うマルチモジュール構成（core・asset・request・app）です。起動クラスは`app`にあるため、起動前に`install`で各モジュールを組み立てます。`db/`のFlyway実行はMaven Wrapperを置かず、ローカルまたはCodeBuildの`mvn`を使います。
+`apps/web`はMaven Wrapperを使うマルチモジュール構成（core・asset・request・app・api）です。画面の起動クラスは`app`、workops-apiの起動クラスは`api`にあるため、起動前に`install`で各モジュールを組み立てます。`db/`のFlyway実行はMaven Wrapperを置かず、ローカルまたはCodeBuildの`mvn`を使います。
 
 ## ローカルDB起動
 
@@ -115,6 +115,23 @@ curl.exe -s -o NUL -w "%{http_code}" http://localhost:8080/
 ```
 
 `200`が返れば起動確認は完了です。
+
+### workops-apiの起動
+
+購買の api から呼ばれるworkops-apiも、`local`プロファイルで起動します。
+`local`プロファイルではアクセストークンを確かめず、全スコープを持つ購買 api からの呼び出しとして扱います。
+`install`の後、別のPowerShellで実行します。ポートは`8081`です。
+
+```powershell
+cd C:\git\workops-platform\workops-web\apps\web
+.\mvnw.cmd -pl api spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+```powershell
+curl.exe -s http://localhost:8081/api/users/by-sub/00000000-0000-0000-0000-000000000003
+```
+
+利用者の写し（JSON）が返れば起動確認は完了です。
 
 ## local疑似ユーザー
 
