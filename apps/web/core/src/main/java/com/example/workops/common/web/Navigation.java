@@ -9,14 +9,14 @@ package com.example.workops.common.web;
  * @param requests 申請一覧
  * @param requestTypes 申請種別一覧
  * @param assets 資産一覧
- * @param assetIntakes 受け入れ待ち
+ * @param assetIntakes 資産登録待ち
  * @param assetCategories 資産分類一覧
  * @param companies 会社一覧（WorkOps管理者）
  * @param departments 部署一覧（テナント管理者。WorkOps管理者は会社詳細から開く）
- * @param platformUsers 全社のユーザー一覧（WorkOps管理者）
+ * @param platformUsers 運営のユーザー一覧（WorkOps管理者。会社のユーザーは会社詳細から開く）
  * @param tenantUsers 自社のユーザー一覧（テナント管理者）
  * @param purchaseUrl 購買の URL。購買担当以上で、URL が設定されているときだけ値を持つ
- * @param pendingAssetIntakeCount 受け入れ待ちの件数。受け入れ待ちを出さないときは 0
+ * @param pendingAssetIntakeCount 資産登録待ちの件数。資産登録待ちを出さないときは 0
  */
 public record Navigation(
     String displayName,
@@ -48,10 +48,5 @@ public record Navigation(
       return "/admin/companies";
     }
     return "/users";
-  }
-
-  /** 左パネルの「ユーザー」の行き先。 */
-  public String usersPath() {
-    return platformUsers ? "/admin/users" : "/users";
   }
 }

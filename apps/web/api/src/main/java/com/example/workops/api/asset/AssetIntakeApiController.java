@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 購買が検収した品物を、資産の候補として受け入れ待ちに入れるAPI。 */
+/** 購買が検収した品物を、資産の候補として資産登録待ちに入れるAPI。 */
 @RestController
 public class AssetIntakeApiController {
 

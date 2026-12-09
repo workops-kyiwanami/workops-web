@@ -13,11 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class HomeController {
 
-  /**
-   * Top page lead text is supplied by the controller so daily web copy changes exercise backend
-   * rendering.
-   */
-  private static final String HOME_LEAD_TEXT = "申請管理と資産管理の日常業務を一つの画面から始められます。";
+  /** トップの見出しの下に出す1文。 */
+  private static final String HOME_LEAD_TEXT = "使う業務を選んでください。";
 
   private final CurrentUserProvider currentUserProvider;
 

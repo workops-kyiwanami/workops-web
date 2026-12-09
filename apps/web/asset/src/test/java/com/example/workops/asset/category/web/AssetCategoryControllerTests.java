@@ -38,28 +38,34 @@ class AssetCategoryControllerTests {
 
     assertThat(view).isEqualTo("asset/category/asset-category-list");
     assertThat(model.asMap())
-        .containsEntry("assetCategories", List.of(assetCategoryListItem(1L, "CAT01")));
+        .containsEntry("assetCategories", List.of(assetCategoryListItem(1L, "CAT01")))
+        .containsEntry("assetCategoryForm", AssetCategoryForm.empty())
+        .containsEntry("dialogMode", null)
+        .containsEntry("assetCategoryId", null);
   }
 
   @Test
-  void newFormShowsEmptyForm() {
-    String view = controller.newForm(new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("asset/category/asset-category-form");
-  }
-
-  @Test
-  void createShowsFormWhenValidationErrors() {
+  void createShowsListWithCreateDialogWhenValidationErrors() {
     AssetCategoryForm form = new AssetCategoryForm("CAT01", "資産分類", 1);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetCategoryForm");
     bindingResult.rejectValue("code", "required", "入力必須");
+    AssetCategorySearchForm searchForm = new AssetCategorySearchForm(false);
+    when(assetCategoryService.findList(searchForm))
+        .thenReturn(List.of(assetCategoryListItem(1L, "CAT01")));
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    String view =
-        controller.create(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    String view = controller.create(form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("asset/category/asset-category-form");
+    assertThat(view).isEqualTo("asset/category/asset-category-list");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("assetCategories", List.of(assetCategoryListItem(1L, "CAT01")))
+        .containsEntry("assetCategorySearchForm", searchForm)
+        .containsEntry("assetCategoryForm", form)
+        .containsEntry("dialogMode", "create")
+        .containsEntry("assetCategoryId", null);
+    verify(assetCategoryService, never()).isDuplicateCodeForCreate(form.code());
+    verify(assetCategoryService, never()).create(form);
   }
 
   @Test
@@ -68,11 +74,13 @@ class AssetCategoryControllerTests {
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetCategoryForm");
     when(assetCategoryService.isDuplicateCodeForCreate(form.code())).thenReturn(true);
 
-    String view =
-        controller.create(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    assertThat(view).isEqualTo("asset/category/asset-category-form");
+    String view = controller.create(form, bindingResult, model, new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("asset/category/asset-category-list");
+    assertThat(model.asMap()).containsEntry("dialogMode", "create");
+    verify(assetCategoryService, never()).create(form);
     assertThat(bindingResult.getFieldError("code")).isNotNull();
     assertThat(bindingResult.getFieldError("code").getCode()).isEqualTo("duplicate");
     assertThat(bindingResult.getFieldError("code").getDefaultMessage())
@@ -97,28 +105,25 @@ class AssetCategoryControllerTests {
   }
 
   @Test
-  void editFormShowsFormModel() {
-    when(assetCategoryService.findForEdit(1L))
-        .thenReturn(assetCategoryDetail(1L, "CAT01"));
-    String view = controller.editForm(1L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("asset/category/asset-category-form");
-  }
-
-  @Test
-  void updateShowsFormWhenValidationErrors() {
+  void updateShowsListWithEditDialogWhenValidationErrors() {
     AssetCategoryForm form = new AssetCategoryForm("CAT01", "資産分類", 1);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetCategoryForm");
     bindingResult.rejectValue("name", "required", "入力必須");
     when(assetCategoryService.findForEdit(1L))
         .thenReturn(assetCategoryDetail(1L, "CAT01"));
 
-    String view =
-        controller.update(
-            1L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    assertThat(view).isEqualTo("asset/category/asset-category-form");
+    String view =
+        controller.update(1L, form, bindingResult, model, new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("asset/category/asset-category-list");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("assetCategorySearchForm", new AssetCategorySearchForm(false))
+        .containsEntry("assetCategoryForm", form)
+        .containsEntry("dialogMode", "edit")
+        .containsEntry("assetCategoryId", 1L);
     verify(assetCategoryService, never()).update(1L, form);
   }
 
@@ -135,7 +140,7 @@ class AssetCategoryControllerTests {
 
     assertThat(view).isEqualTo("redirect:/masters/asset-categories");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "資産分類を更新しました。");
+        .containsEntry("message", "資産分類を保存しました。");
   }
 
   @Test

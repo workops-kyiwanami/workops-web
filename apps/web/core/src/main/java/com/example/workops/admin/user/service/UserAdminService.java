@@ -46,14 +46,44 @@ public class UserAdminService {
   }
 
   /**
-   * PLATFORM_ADMINが全ユーザー一覧を取得する。
+   * PLATFORM_ADMINが、会社に属さない運営のユーザー（PLATFORMユーザー）の一覧を取得する。
    *
-   * @return PLATFORMユーザーと全会社のTENANTユーザー一覧
+   * @return PLATFORMユーザーの一覧
    */
   @Transactional(readOnly = true)
   @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public List<UserListItem> findPlatformUsers() {
-    return userAdminMapper.findPlatformUsers();
+  public List<UserListItem> findOperatorUsers() {
+    return userAdminMapper.findPlatformUsers().stream()
+        .filter(user -> ACTOR_TYPE_PLATFORM.equals(user.actorType()))
+        .toList();
+  }
+
+  /**
+   * PLATFORM_ADMINが、指定した会社に属するユーザーの一覧を取得する。
+   *
+   * @param companyId 会社ID
+   * @return 会社に属するTENANTユーザーの一覧
+   */
+  @Transactional(readOnly = true)
+  @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
+  public List<UserListItem> findCompanyUsers(Long companyId) {
+    return userAdminMapper.findTenantUsersByCompanyId(companyId);
+  }
+
+  /**
+   * PLATFORM_ADMINが、ユーザーを登録・表示する会社を取得する。
+   *
+   * @param companyId 会社ID
+   * @return 未削除の会社
+   * @throws ResponseStatusException 会社が存在しないか削除済みの場合
+   */
+  @Transactional(readOnly = true)
+  @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
+  public CompanySelectOption findActiveCompany(Long companyId) {
+    return userAdminMapper.findActiveCompanies().stream()
+        .filter(company -> company.id().equals(companyId))
+        .findFirst()
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "会社が見つかりません。"));
   }
 
   /**
@@ -186,7 +216,7 @@ public class UserAdminService {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
     if (ACTOR_TYPE_PLATFORM.equals(userForm.actorType())) {
       if (userForm.companyId() != null || userForm.departmentId() != null) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PLATFORMユーザーには会社を指定できません。");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "運営のユーザーには会社を指定できません。");
       }
       return createUser(
           null,
@@ -211,7 +241,7 @@ public class UserAdminService {
           userForm.email(),
           currentUser);
     }
-    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "actor_typeが不正です。");
+    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ユーザーの区分が正しくありません。");
   }
 
   /**
@@ -422,7 +452,7 @@ public class UserAdminService {
     }
     if (ACTOR_TYPE_TENANT.equals(target.actorType())
         && userAdminMapper.countActiveTenantManagersByCompanyId(target.companyId()) == 0) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "TENANT_MANAGERは最低1人必要です。");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "テナント管理者は1人以上必要です。");
     }
   }
 
@@ -455,7 +485,7 @@ public class UserAdminService {
   private Long resolveEditDepartmentId(UserEditTarget target, Long departmentId) {
     if (ACTOR_TYPE_PLATFORM.equals(target.actorType())) {
       if (departmentId != null) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PLATFORMユーザーには部署を指定できません。");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "運営のユーザーには所属部署を指定できません。");
       }
       return null;
     }
@@ -486,11 +516,11 @@ public class UserAdminService {
     }
     if (ACTOR_TYPE_PLATFORM.equals(actorType)
         && !PermissionSetCode.isValidPlatformCodes(permissionSetCodes)) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PLATFORMユーザーの権限セットが不正です。");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "運営のユーザーに付けられる権限は WorkOps管理者だけです。");
     }
     if (ACTOR_TYPE_TENANT.equals(actorType)
         && !PermissionSetCode.isValidTenantCodes(permissionSetCodes)) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "TENANTユーザーの権限セットが不正です。");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "会社のユーザーに WorkOps管理者は付けられません。");
     }
   }
 
@@ -514,7 +544,7 @@ public class UserAdminService {
       exists = userAdminMapper.existsTenantEmail(companyId, email);
     }
     if (exists) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailは既に使用されています。");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "メールアドレスは既に使用されています。");
     }
   }
 
@@ -526,7 +556,7 @@ public class UserAdminService {
       exists = userAdminMapper.existsTenantEmailExcludingUser(companyId, userId, email);
     }
     if (exists) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailは既に使用されています。");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "メールアドレスは既に使用されています。");
     }
   }
 

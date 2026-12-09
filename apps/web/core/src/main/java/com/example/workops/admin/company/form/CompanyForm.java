@@ -10,15 +10,15 @@ public record CompanyForm(
         String code,
     @NotBlank(message = "会社名を入力してください。") @Size(max = 100, message = "会社名は100文字以内で入力してください。")
         String name,
-    @NotBlank(message = "初期管理者のユーザー名を入力してください。")
-        @Size(max = 100, message = "初期管理者のユーザー名は100文字以内で入力してください。")
+    @NotBlank(message = "ユーザー名を入力してください。")
+        @Size(max = 100, message = "ユーザー名は100文字以内で入力してください。")
         String initialTenantManagerUsername,
-    @NotBlank(message = "初期管理者の表示名を入力してください。")
-        @Size(max = 100, message = "初期管理者の表示名は100文字以内で入力してください。")
+    @NotBlank(message = "表示名を入力してください。")
+        @Size(max = 100, message = "表示名は100文字以内で入力してください。")
         String initialTenantManagerName,
-    @NotBlank(message = "初期管理者のemailを入力してください。")
-        @Email(message = "初期管理者のemail形式が不正です。")
-        @Size(max = 255, message = "初期管理者のemailは255文字以内で入力してください。")
+    @NotBlank(message = "メールアドレスを入力してください。")
+        @Email(message = "メールアドレスは、メールアドレスの形式で入力してください。")
+        @Size(max = 255, message = "メールアドレスは255文字以内で入力してください。")
         String initialTenantManagerEmail) {
 
   public static CompanyForm empty() {

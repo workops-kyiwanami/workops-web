@@ -3,7 +3,7 @@ package com.example.workops.asset.intake.service;
 import com.example.workops.common.web.NavigationCountProvider;
 import org.springframework.stereotype.Service;
 
-/** 左パネルの「受け入れ待ち」に、確定を待っている件数を渡す。 */
+/** 左パネルの「資産登録待ち」に、確定を待っている件数を渡す。 */
 @Service
 public class AssetIntakeNavigationCountProvider implements NavigationCountProvider {
 

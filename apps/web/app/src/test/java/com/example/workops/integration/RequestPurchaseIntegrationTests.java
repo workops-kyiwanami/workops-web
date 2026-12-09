@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 購買との連携（承認時の送信待ち、購買状況、受け入れ待ち、利用者の写し）を実DBで確認する。 */
+/** 購買との連携（承認時の送信待ち、購買状況、資産登録待ち、利用者の写し）を実DBで確認する。 */
 class RequestPurchaseIntegrationTests extends MapperIntegrationTestBase {
 
   private static final Long KTHM = 1L;
@@ -104,7 +104,7 @@ class RequestPurchaseIntegrationTests extends MapperIntegrationTestBase {
     requestPurchaseService.updatePurchaseStatus(KTHM, requestId, "ORDERED");
 
     assertThat(requestMapper.findDetailByIdAndCompanyId(requestId, KTHM).orElseThrow().purchaseStatusName())
-        .isEqualTo("発注済");
+        .isEqualTo("手配中");
     assertThatThrownBy(() -> requestPurchaseService.updatePurchaseStatus(AOBA, requestId, "DELIVERED"))
         .isInstanceOfSatisfying(
             ResponseStatusException.class,

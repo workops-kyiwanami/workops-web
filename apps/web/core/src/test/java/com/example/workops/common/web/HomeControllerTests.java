@@ -28,8 +28,7 @@ class HomeControllerTests {
     String view = homeController.index(model);
 
     assertThat(view).isEqualTo("index");
-    assertThat(model.asMap())
-        .containsEntry("homeLeadText", "申請管理と資産管理の日常業務を一つの画面から始められます。");
+    assertThat(model.asMap()).containsEntry("homeLeadText", "使う業務を選んでください。");
   }
 
   @Test

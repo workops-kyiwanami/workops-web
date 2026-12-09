@@ -86,23 +86,6 @@ class DepartmentAdminServiceTests {
   }
 
   @Test
-  void platformAdminCanFindDepartmentFormPage() {
-    signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
-    givenActiveCompany(OTHER_COMPANY_ID);
-
-    DepartmentListPage result =
-        departmentAdminService.findPlatformDepartmentFormPage(OTHER_COMPANY_ID);
-
-    assertCompanyPage(result, OTHER_COMPANY_ID);
-    assertThat(result.showDeleted()).isFalse();
-    assertThat(result.departments()).isEmpty();
-    verify(departmentAdminMapper).findActiveCompanyCodeById(OTHER_COMPANY_ID);
-    verify(departmentAdminMapper).findActiveCompanyNameById(OTHER_COMPANY_ID);
-    verify(departmentAdminMapper, never())
-        .findDepartmentsByCompanyIdAndSearchForm(OTHER_COMPANY_ID, new DepartmentSearchForm(false));
-  }
-
-  @Test
   void platformAdminCanCreateDepartmentForSpecifiedCompany() {
     signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
     givenActiveCompany(OTHER_COMPANY_ID);
@@ -152,20 +135,6 @@ class DepartmentAdminServiceTests {
     verify(departmentAdminMapper)
         .insertDepartment(COMPANY_ID, "HR", "人事部", MANAGER_USER_ID, MANAGER_USER_ID);
     assertSuccessLog(MANAGER_USER_ID, COMPANY_ID, DEPARTMENT_ID);
-  }
-
-  @Test
-  void tenantManagerCanFindDepartmentFormPage() {
-    signIn(MANAGER_USER_ID, COMPANY_ID, "TENANT", permission("TENANT_MANAGER", "管理者"));
-    givenActiveCompany(COMPANY_ID);
-
-    DepartmentListPage result = departmentAdminService.findTenantDepartmentFormPage();
-
-    assertCompanyPage(result, COMPANY_ID);
-    assertThat(result.showDeleted()).isFalse();
-    assertThat(result.departments()).isEmpty();
-    verify(departmentAdminMapper).findActiveCompanyCodeById(COMPANY_ID);
-    verify(departmentAdminMapper).findActiveCompanyNameById(COMPANY_ID);
   }
 
   @Test

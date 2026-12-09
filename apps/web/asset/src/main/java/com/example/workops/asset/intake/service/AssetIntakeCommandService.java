@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * 購買から受け取った資産の候補を、受け入れ待ちとして扱うService。
+ * 購買から受け取った資産の候補を、資産登録待ちとして扱うService。
  *
  * <p>{@link #register} は workops-api から呼ばれるため、会社IDを引数で受け取り、利用者の権限は検査しない。確定は資産編集者以上が行い、
  * 資産の登録は {@link AssetCommandService#createAsset} に任せる。
@@ -40,11 +40,11 @@ public class AssetIntakeCommandService {
   }
 
   /**
-   * 資産の候補を受け入れ待ちに入れる。同じ入荷IDの候補がすでにあれば、その候補を返す。
+   * 資産の候補を資産登録待ちに入れる。同じ入荷IDの候補がすでにあれば、その候補を返す。
    *
    * @param companyId 会社ID
    * @param registration 資産の候補
-   * @return 受け入れ待ちの候補ID
+   * @return 資産登録待ちの候補ID
    */
   @Transactional
   public Long register(Long companyId, AssetIntakeRegistration registration) {
@@ -58,9 +58,9 @@ public class AssetIntakeCommandService {
   }
 
   /**
-   * 現在ユーザーの会社の受け入れ待ちを取得する。
+   * 現在ユーザーの会社の資産登録待ちを取得する。
    *
-   * @return 受け入れ待ちの候補
+   * @return 資産登録待ちの候補
    */
   @Transactional(readOnly = true)
   @PreAuthorize("hasAnyAuthority('ASSET_EDITOR','ASSET_MANAGER')")
@@ -70,9 +70,9 @@ public class AssetIntakeCommandService {
   }
 
   /**
-   * 現在ユーザーの会社の受け入れ待ちの件数を数える。
+   * 現在ユーザーの会社の資産登録待ちの件数を数える。
    *
-   * @return 受け入れ待ちの件数
+   * @return 資産登録待ちの件数
    */
   @Transactional(readOnly = true)
   @PreAuthorize("hasAnyAuthority('ASSET_EDITOR','ASSET_MANAGER')")
@@ -82,10 +82,10 @@ public class AssetIntakeCommandService {
   }
 
   /**
-   * 現在ユーザーの会社の受け入れ待ちを1件取得する。
+   * 現在ユーザーの会社の資産登録待ちを1件取得する。
    *
    * @param id 候補ID
-   * @return 受け入れ待ちの候補
+   * @return 資産登録待ちの候補
    * @throws ResponseStatusException 候補がない、または確定済みの場合
    */
   @Transactional(readOnly = true)
@@ -93,7 +93,7 @@ public class AssetIntakeCommandService {
   public AssetIntakeListItem findPending(Long id) {
     return assetIntakeMapper
         .findPendingByIdAndCompanyId(id, currentUserProvider.requireCurrentUser().companyId())
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "受け入れ待ちが見つかりません。"));
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "資産登録待ちの品物が見つかりません。"));
   }
 
   /**

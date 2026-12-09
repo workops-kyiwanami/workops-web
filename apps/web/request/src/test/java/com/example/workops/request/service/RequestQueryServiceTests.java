@@ -97,13 +97,11 @@ class RequestQueryServiceTests {
   }
 
   @Test
-  void requestAssetOptionsAreFoundWithinCurrentCompany() {
+  void requestAssetOptionIsFoundWithinCurrentCompany() {
     signIn(REQUESTER_USER_ID, COMPANY_ID, permission("REQUEST_VIEWER", "閲覧者"));
     AssetOption asset = new AssetOption(1L, "KTHM-NB-001", "営業部ノートPC", true);
-    List<RequestListItem> requests = List.of(requestListItem());
     when(assetQueryService.findAssetOptionsByIds(COMPANY_ID, List.of(1L))).thenReturn(Map.of(1L, asset));
 
-    assertThat(requestQueryService.findRequestAssetOptions(requests)).containsEntry(1L, asset);
     assertThat(
             requestQueryService.findRequestAssetOption(
                 requestDetail(REQUEST_ID, REQUESTER_USER_ID, "DRAFT")))

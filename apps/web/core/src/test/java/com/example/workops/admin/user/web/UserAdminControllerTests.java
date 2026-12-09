@@ -12,7 +12,6 @@ import com.example.workops.admin.user.form.UserEditForm;
 import com.example.workops.admin.user.form.UserForm;
 import com.example.workops.admin.user.model.CompanySelectOption;
 import com.example.workops.admin.user.model.DepartmentSelectOption;
-import com.example.workops.admin.user.model.PermissionSetOption;
 import com.example.workops.admin.user.model.UserDetail;
 import com.example.workops.admin.user.model.UserEditTarget;
 import com.example.workops.admin.user.model.UserListItem;
@@ -35,35 +34,85 @@ class UserAdminControllerTests {
   private final UserAdminController controller = new UserAdminController(userAdminService);
 
   @Test
-  void platformListAddsPlatformUsersAndMode() {
+  void platformListAddsOperatorUsersAndMode() {
     List<UserListItem> users = List.of(userListItem(1L, "platform-admin", "PLATFORM", null));
-    when(userAdminService.findPlatformUsers()).thenReturn(users);
+    when(userAdminService.findOperatorUsers()).thenReturn(users);
     Model model = new ExtendedModelMap();
 
     String view = controller.platformList(model);
 
     assertThat(view).isEqualTo("admin/user/user-list");
-    assertThat(model.asMap()).containsEntry("users", users).containsEntry("platformAdmin", true);
-    verify(userAdminService).findPlatformUsers();
+    assertThat(model.asMap())
+        .containsEntry("users", users)
+        .containsEntry("listMode", "operator")
+        .containsEntry("detailBase", "/admin/users/")
+        .containsEntry("newHref", "/admin/users/new");
+    verify(userAdminService).findOperatorUsers();
   }
 
   @Test
-  void platformNewFormPreparesOptions() {
-    stubPlatformFormOptions();
+  void companyListAddsCompanyUsersAndMode() {
+    List<UserListItem> users = List.of(userListItem(3L, "tenant-user", "TENANT", "北浜精密機器"));
+    when(userAdminService.findActiveCompany(10L)).thenReturn(companyOption());
+    when(userAdminService.findCompanyUsers(10L)).thenReturn(users);
+    Model model = new ExtendedModelMap();
+
+    String view = controller.companyList(10L, model);
+
+    assertThat(view).isEqualTo("admin/user/user-list");
+    assertThat(model.asMap())
+        .containsEntry("users", users)
+        .containsEntry("listMode", "company")
+        .containsEntry("detailBase", "/admin/users/")
+        .containsEntry("company", companyOption())
+        .containsEntry("newHref", "/admin/companies/10/users/new");
+    verify(userAdminService).findCompanyUsers(10L);
+  }
+
+  @Test
+  void companyListReturnsNotFoundForMissingCompany() {
+    when(userAdminService.findActiveCompany(99L))
+        .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "会社が見つかりません。"));
+
+    assertThatThrownBy(() -> controller.companyList(99L, new ExtendedModelMap()))
+        .isInstanceOfSatisfying(
+            ResponseStatusException.class,
+            exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    verify(userAdminService, never()).findCompanyUsers(99L);
+  }
+
+  @Test
+  void companyNewFormPreparesCompanyForm() {
+    when(userAdminService.findActiveCompany(10L)).thenReturn(companyOption());
+    when(userAdminService.findActiveDepartmentsByCompanyId(10L))
+        .thenReturn(List.of(departmentOption()));
+    Model model = new ExtendedModelMap();
+
+    String view = controller.companyNewForm(10L, model);
+
+    assertThat(view).isEqualTo("admin/user/user-form");
+    assertThat(model.asMap())
+        .containsEntry("userForm", UserForm.forCompany(10L))
+        .containsEntry("formMode", "company")
+        .containsEntry("company", companyOption())
+        .containsEntry("formAction", "/admin/users")
+        .containsEntry("cancelHref", "/admin/companies/10/users")
+        .containsEntry("departments", List.of(departmentOption()));
+  }
+
+  @Test
+  void platformNewFormPreparesOperatorForm() {
     Model model = new ExtendedModelMap();
 
     String view = controller.platformNewForm(model);
 
     assertThat(view).isEqualTo("admin/user/user-form");
     assertThat(model.asMap())
-        .containsEntry("userForm", UserForm.empty())
-        .containsEntry("formMode", "platform")
+        .containsEntry("userForm", UserForm.forOperator())
+        .containsEntry("formMode", "operator")
         .containsEntry("formAction", "/admin/users")
         .containsEntry("cancelHref", "/admin/users")
-        .containsEntry("companies", List.of(companyOption()))
-        .containsEntry("departments", List.of(departmentOption()))
-        .containsEntry("platformPermissionSets", List.of(platformPermissionSetOption()))
-        .containsEntry("tenantPermissionSets", List.of(tenantPermissionSetOption()));
+        .doesNotContainKeys("company", "departments");
   }
 
   @Test
@@ -71,7 +120,6 @@ class UserAdminControllerTests {
     UserForm form = userFormPlatform();
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userForm");
     bindingResult.rejectValue("name", "required", "入力必須です");
-    stubPlatformFormOptions();
     Model model = new ExtendedModelMap();
 
     String view =
@@ -79,13 +127,32 @@ class UserAdminControllerTests {
 
     assertThat(view).isEqualTo("admin/user/user-form");
     assertThat(model.asMap())
-        .containsEntry("formMode", "platform")
+        .containsEntry("formMode", "operator")
         .containsEntry("formAction", "/admin/users")
         .containsEntry("cancelHref", "/admin/users");
-    verify(userAdminService).findActiveCompanies();
-    verify(userAdminService).findActiveDepartments();
-    verify(userAdminService).findPlatformPermissionSetOptions();
-    verify(userAdminService).findTenantPermissionSetOptions();
+    verify(userAdminService, never()).createPlatformUser(form);
+  }
+
+  @Test
+  void platformCreateShowsCompanyFormWhenCompanyUserFormHasErrors() {
+    UserForm form = userFormTenant();
+    BindingResult bindingResult = new BeanPropertyBindingResult(form, "userForm");
+    bindingResult.rejectValue("name", "required", "入力必須です");
+    when(userAdminService.findActiveCompany(1L)).thenReturn(companyOption(1L));
+    when(userAdminService.findActiveDepartmentsByCompanyId(1L))
+        .thenReturn(List.of(departmentOption()));
+    Model model = new ExtendedModelMap();
+
+    String view =
+        controller.platformCreate(form, bindingResult, model, new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("admin/user/user-form");
+    assertThat(model.asMap())
+        .containsEntry("formMode", "company")
+        .containsEntry("company", companyOption(1L))
+        .containsEntry("formAction", "/admin/users")
+        .containsEntry("cancelHref", "/admin/companies/1/users")
+        .containsEntry("departments", List.of(departmentOption()));
     verify(userAdminService, never()).createPlatformUser(form);
   }
 
@@ -136,10 +203,10 @@ class UserAdminControllerTests {
             form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
 
     assertThat(view).isEqualTo("admin/user/user-form");
-    assertThat(bindingResult.getFieldError("companyId")).isNotNull();
-    assertThat(bindingResult.getFieldError("companyId").getCode()).isEqualTo("invalid");
-    assertThat(bindingResult.getFieldError("companyId").getDefaultMessage())
-        .isEqualTo("会社を選択してください。");
+    assertThat(bindingResult.getFieldError("companyId")).isNull();
+    assertThat(bindingResult.getGlobalError()).isNotNull();
+    assertThat(bindingResult.getGlobalError().getCode()).isEqualTo("invalid");
+    assertThat(bindingResult.getGlobalError().getDefaultMessage()).isEqualTo("会社を選択してください。");
   }
 
   @Test
@@ -154,10 +221,10 @@ class UserAdminControllerTests {
             form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
 
     assertThat(view).isEqualTo("admin/user/user-form");
-    assertThat(bindingResult.getFieldError("companyId")).isNotNull();
-    assertThat(bindingResult.getFieldError("companyId").getCode()).isEqualTo("invalid");
-    assertThat(bindingResult.getFieldError("companyId").getDefaultMessage())
-        .isEqualTo("会社が見つかりません。");
+    assertThat(bindingResult.getFieldError("companyId")).isNull();
+    assertThat(bindingResult.getGlobalError()).isNotNull();
+    assertThat(bindingResult.getGlobalError().getCode()).isEqualTo("invalid");
+    assertThat(bindingResult.getGlobalError().getDefaultMessage()).isEqualTo("会社が見つかりません。");
   }
 
   @Test
@@ -183,17 +250,18 @@ class UserAdminControllerTests {
     UserForm form = userFormPlatform();
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userForm");
     when(userAdminService.createPlatformUser(form))
-        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "actor_typeが不正です。"));
+        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "ユーザーの区分が正しくありません。"));
 
     String view =
         controller.platformCreate(
             form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
 
     assertThat(view).isEqualTo("admin/user/user-form");
-    assertThat(bindingResult.getFieldError("actorType")).isNotNull();
-    assertThat(bindingResult.getFieldError("actorType").getCode()).isEqualTo("invalid");
-    assertThat(bindingResult.getFieldError("actorType").getDefaultMessage())
-        .isEqualTo("actor_typeが不正です。");
+    assertThat(bindingResult.getFieldError("actorType")).isNull();
+    assertThat(bindingResult.getGlobalError()).isNotNull();
+    assertThat(bindingResult.getGlobalError().getCode()).isEqualTo("invalid");
+    assertThat(bindingResult.getGlobalError().getDefaultMessage())
+        .isEqualTo("ユーザーの区分が正しくありません。");
   }
 
   @Test
@@ -232,6 +300,10 @@ class UserAdminControllerTests {
   void platformDetailAddsModeAndNavigation() {
     UserDetail detail = userDetail(10L, "platform-admin", "PLATFORM", null);
     when(userAdminService.findPlatformUserDetail(10L)).thenReturn(detail);
+    when(userAdminService.findPlatformUserEditForm(10L))
+        .thenReturn(
+            new UserEditForm(
+                "表示名", "platform-admin@example.local", null, List.of("PLATFORM_ADMIN")));
     Model model = new ExtendedModelMap();
 
     String view = controller.platformDetail(10L, model);
@@ -240,8 +312,25 @@ class UserAdminControllerTests {
     assertThat(model.asMap())
         .containsEntry("user", detail)
         .containsEntry("platformAdmin", true)
+        .containsEntry("permissionSetCodes", List.of("PLATFORM_ADMIN"))
         .containsEntry("listHref", "/admin/users")
         .containsEntry("editHref", "/admin/users/10/edit");
+  }
+
+  @Test
+  void platformDetailOfCompanyUserLinksBackToCompanyUsers() {
+    UserDetail detail = userDetail(11L, "tenant-user", "TENANT", "Sample");
+    when(userAdminService.findPlatformUserDetail(11L)).thenReturn(detail);
+    when(userAdminService.findPlatformUserEditForm(11L))
+        .thenReturn(userEditForm("表示名", "tenant-user@example.local", 1L));
+    Model model = new ExtendedModelMap();
+
+    controller.platformDetail(11L, model);
+
+    assertThat(model.asMap())
+        .containsEntry("permissionSetCodes", List.of("TENANT_MANAGER"))
+        .containsEntry("listHref", "/admin/companies/10/users")
+        .containsEntry("editHref", "/admin/users/11/edit");
   }
 
   @Test
@@ -253,8 +342,6 @@ class UserAdminControllerTests {
     when(userAdminService.findPlatformUserEditForm(20L)).thenReturn(form);
     when(userAdminService.findActiveDepartmentsByCompanyId(10L))
         .thenReturn(List.of(departmentOption()));
-    when(userAdminService.findPlatformPermissionSetOptions())
-        .thenReturn(List.of(platformPermissionSetOption()));
 
     Model model = new ExtendedModelMap();
 
@@ -263,14 +350,14 @@ class UserAdminControllerTests {
     assertThat(view).isEqualTo("admin/user/user-edit");
     assertThat(model.asMap())
         .containsEntry("user", target)
+        .containsEntry("userEditForm", form)
+        .containsEntry("platformAdmin", true)
         .containsEntry("formAction", "/admin/users/20/edit")
         .containsEntry("cancelHref", "/admin/users/20")
-        .containsEntry("departments", List.of(departmentOption()))
-        .containsEntry("permissionSets", List.of(platformPermissionSetOption()));
+        .containsEntry("departments", List.of(departmentOption()));
     verify(userAdminService).findPlatformUserEditTarget(20L);
     verify(userAdminService).findPlatformUserEditForm(20L);
     verify(userAdminService).findActiveDepartmentsByCompanyId(10L);
-    verify(userAdminService).findPlatformPermissionSetOptions();
   }
 
   @Test
@@ -323,7 +410,7 @@ class UserAdminControllerTests {
     when(userAdminService.findPlatformUserEditTarget(20L)).thenReturn(target);
     when(userAdminService.findActiveDepartmentsByCompanyId(10L))
         .thenReturn(List.of(departmentOption()));
-    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "PLATFORMユーザーには部署を指定できません。"))
+    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "運営のユーザーには所属部署を指定できません。"))
         .when(userAdminService)
         .updatePlatformUser(20L, form);
 
@@ -335,7 +422,7 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getFieldError("departmentId")).isNotNull();
     assertThat(bindingResult.getFieldError("departmentId").getCode()).isEqualTo("invalid");
     assertThat(bindingResult.getFieldError("departmentId").getDefaultMessage())
-        .isEqualTo("PLATFORMユーザーには部署を指定できません。");
+        .isEqualTo("運営のユーザーには所属部署を指定できません。");
   }
 
   @Test
@@ -346,7 +433,7 @@ class UserAdminControllerTests {
     when(userAdminService.findPlatformUserEditTarget(20L)).thenReturn(target);
     when(userAdminService.findActiveDepartmentsByCompanyId(10L))
         .thenReturn(List.of(departmentOption()));
-    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "PLATFORMユーザーの権限セットが不正です。"))
+    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "運営のユーザーに付けられる権限は WorkOps管理者だけです。"))
         .when(userAdminService)
         .updatePlatformUser(20L, form);
 
@@ -358,7 +445,7 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getFieldError("permissionSetCodes")).isNotNull();
     assertThat(bindingResult.getFieldError("permissionSetCodes").getCode()).isEqualTo("invalid");
     assertThat(bindingResult.getFieldError("permissionSetCodes").getDefaultMessage())
-        .isEqualTo("PLATFORMユーザーの権限セットが不正です。");
+        .isEqualTo("運営のユーザーに付けられる権限は WorkOps管理者だけです。");
   }
 
   @Test
@@ -391,7 +478,7 @@ class UserAdminControllerTests {
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userEditForm");
     when(userAdminService.findTenantUserEditTarget(10L)).thenReturn(target);
     when(userAdminService.findTenantActiveDepartments()).thenReturn(List.of(departmentOption()));
-    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "TENANTユーザーの権限セットが不正です。"))
+    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "会社のユーザーに WorkOps管理者は付けられません。"))
         .when(userAdminService)
         .updateTenantUser(10L, form);
 
@@ -403,7 +490,7 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getFieldError("permissionSetCodes")).isNotNull();
     assertThat(bindingResult.getFieldError("permissionSetCodes").getCode()).isEqualTo("invalid");
     assertThat(bindingResult.getFieldError("permissionSetCodes").getDefaultMessage())
-        .isEqualTo("TENANTユーザーの権限セットが不正です。");
+        .isEqualTo("会社のユーザーに WorkOps管理者は付けられません。");
   }
 
   @Test
@@ -448,7 +535,7 @@ class UserAdminControllerTests {
 
     assertThat(view).isEqualTo("redirect:/admin/users/20");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "ユーザーを更新しました。");
+        .containsEntry("message", "ユーザーを保存しました。");
     verify(userAdminService).updatePlatformUser(20L, form);
   }
 
@@ -461,27 +548,28 @@ class UserAdminControllerTests {
     String view = controller.tenantList(model);
 
     assertThat(view).isEqualTo("admin/user/user-list");
-    assertThat(model.asMap()).containsEntry("users", users).containsEntry("platformAdmin", false);
+    assertThat(model.asMap())
+        .containsEntry("users", users)
+        .containsEntry("listMode", "tenant")
+        .containsEntry("detailBase", "/users/")
+        .containsEntry("newHref", "/users/new");
     verify(userAdminService).findTenantUsers();
   }
 
   @Test
   void tenantNewFormPreparesTenantOptions() {
     when(userAdminService.findTenantActiveDepartments()).thenReturn(List.of(departmentOption()));
-    when(userAdminService.findTenantPermissionSetOptions())
-        .thenReturn(List.of(tenantPermissionSetOption()));
     Model model = new ExtendedModelMap();
 
     String view = controller.tenantNewForm(model);
 
     assertThat(view).isEqualTo("admin/user/user-form");
     assertThat(model.asMap())
-        .containsEntry("userForm", UserForm.empty())
+        .containsEntry("userForm", UserForm.forCompany(null))
         .containsEntry("formMode", "tenant")
         .containsEntry("formAction", "/users")
         .containsEntry("cancelHref", "/users")
-        .containsEntry("departments", List.of(departmentOption()))
-        .containsEntry("tenantPermissionSets", List.of(tenantPermissionSetOption()));
+        .containsEntry("departments", List.of(departmentOption()));
   }
 
   @Test
@@ -490,8 +578,6 @@ class UserAdminControllerTests {
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userForm");
     bindingResult.rejectValue("name", "required", "入力必須です");
     when(userAdminService.findTenantActiveDepartments()).thenReturn(List.of(departmentOption()));
-    when(userAdminService.findTenantPermissionSetOptions())
-        .thenReturn(List.of(tenantPermissionSetOption()));
     Model model = new ExtendedModelMap();
 
     String view =
@@ -503,7 +589,6 @@ class UserAdminControllerTests {
         .containsEntry("formAction", "/users")
         .containsEntry("cancelHref", "/users");
     verify(userAdminService).findTenantActiveDepartments();
-    verify(userAdminService).findTenantPermissionSetOptions();
     verify(userAdminService, never()).createTenantUser(form);
   }
 
@@ -512,7 +597,7 @@ class UserAdminControllerTests {
     UserForm form = userFormTenant();
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userForm");
     when(userAdminService.createTenantUser(form))
-        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailは既に使用されています。"));
+        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "メールアドレスは既に使用されています。"));
 
     String view =
         controller.tenantCreate(
@@ -522,7 +607,7 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getFieldError("email")).isNotNull();
     assertThat(bindingResult.getFieldError("email").getCode()).isEqualTo("duplicate");
     assertThat(bindingResult.getFieldError("email").getDefaultMessage())
-        .isEqualTo("emailは既に使用されています。");
+        .isEqualTo("メールアドレスは既に使用されています。");
   }
 
   @Test
@@ -561,6 +646,8 @@ class UserAdminControllerTests {
   void tenantDetailAddsModeAndNavigation() {
     UserDetail detail = userDetail(10L, "tenant-user", "TENANT", "Sample");
     when(userAdminService.findTenantUserDetail(10L)).thenReturn(detail);
+    when(userAdminService.findTenantUserEditForm(10L))
+        .thenReturn(userEditForm("表示名", "tenant-user@example.local", 1L));
     Model model = new ExtendedModelMap();
 
     String view = controller.tenantDetail(10L, model);
@@ -569,6 +656,7 @@ class UserAdminControllerTests {
     assertThat(model.asMap())
         .containsEntry("user", detail)
         .containsEntry("platformAdmin", false)
+        .containsEntry("permissionSetCodes", List.of("TENANT_MANAGER"))
         .containsEntry("listHref", "/users")
         .containsEntry("editHref", "/users/10/edit");
   }
@@ -580,8 +668,6 @@ class UserAdminControllerTests {
     when(userAdminService.findTenantUserEditTarget(10L)).thenReturn(target);
     when(userAdminService.findTenantUserEditForm(10L)).thenReturn(form);
     when(userAdminService.findTenantActiveDepartments()).thenReturn(List.of(departmentOption()));
-    when(userAdminService.findTenantPermissionSetOptions())
-        .thenReturn(List.of(tenantPermissionSetOption()));
 
     Model model = new ExtendedModelMap();
 
@@ -591,10 +677,11 @@ class UserAdminControllerTests {
     assertThat(model.asMap())
         .containsEntry("user", target)
         .containsEntry("userEditForm", form)
+        .containsEntry("platformAdmin", false)
+        .containsEntry("listHref", "/users")
         .containsEntry("formAction", "/users/10/edit")
         .containsEntry("cancelHref", "/users/10")
-        .containsEntry("departments", List.of(departmentOption()))
-        .containsEntry("permissionSets", List.of(tenantPermissionSetOption()));
+        .containsEntry("departments", List.of(departmentOption()));
   }
 
   @Test
@@ -604,7 +691,7 @@ class UserAdminControllerTests {
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userEditForm");
     when(userAdminService.findTenantUserEditTarget(10L)).thenReturn(target);
     when(userAdminService.findTenantActiveDepartments()).thenReturn(List.of(departmentOption()));
-    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "TENANT_MANAGERは最低1人必要です。"))
+    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "テナント管理者は1人以上必要です。"))
         .when(userAdminService)
         .updateTenantUser(10L, form);
 
@@ -616,7 +703,7 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getFieldError("permissionSetCodes")).isNotNull();
     assertThat(bindingResult.getFieldError("permissionSetCodes").getCode()).isEqualTo("invalid");
     assertThat(bindingResult.getFieldError("permissionSetCodes").getDefaultMessage())
-        .isEqualTo("TENANT_MANAGERは最低1人必要です。");
+        .isEqualTo("テナント管理者は1人以上必要です。");
   }
 
   @Test
@@ -634,7 +721,7 @@ class UserAdminControllerTests {
 
     assertThat(view).isEqualTo("redirect:/users/10");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "ユーザーを更新しました。");
+        .containsEntry("message", "ユーザーを保存しました。");
     verify(userAdminService).updateTenantUser(10L, form);
   }
 
@@ -681,13 +768,11 @@ class UserAdminControllerTests {
   }
 
   @Test
-  void platformEditFormUsesTenantPermissionSetsWhenUserIsTenant() {
+  void platformEditFormOfCompanyUserLinksBackToCompanyUsers() {
     UserEditTarget target = userEditTarget(20L, 10L, "TENANT");
     UserEditForm form = userEditForm("表示名", "tenant-user@example.local", 3L);
     when(userAdminService.findPlatformUserEditTarget(20L)).thenReturn(target);
     when(userAdminService.findPlatformUserEditForm(20L)).thenReturn(form);
-    when(userAdminService.findTenantPermissionSetOptions())
-        .thenReturn(List.of(tenantPermissionSetOption()));
 
     ExtendedModelMap model = new ExtendedModelMap();
     String view = controller.platformEditForm(20L, model);
@@ -695,10 +780,9 @@ class UserAdminControllerTests {
     assertThat(view).isEqualTo("admin/user/user-edit");
     assertThat(model.asMap())
         .containsEntry("user", target)
-        .containsEntry("permissionSets", List.of(tenantPermissionSetOption()))
+        .containsEntry("listHref", "/admin/companies/10/users")
         .containsEntry("formAction", "/admin/users/20/edit")
         .containsEntry("cancelHref", "/admin/users/20");
-    verify(userAdminService).findTenantPermissionSetOptions();
   }
 
   @Test
@@ -707,7 +791,7 @@ class UserAdminControllerTests {
     UserEditForm form = userEditForm("表示名", "platform-admin@example.local", 1L);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "userEditForm");
     when(userAdminService.findPlatformUserEditTarget(20L)).thenReturn(target);
-    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailは既に使用されています。"))
+    doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "メールアドレスは既に使用されています。"))
         .when(userAdminService)
         .updatePlatformUser(20L, form);
 
@@ -719,7 +803,7 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getFieldError("email")).isNotNull();
     assertThat(bindingResult.getFieldError("email").getCode()).isEqualTo("duplicate");
     assertThat(bindingResult.getFieldError("email").getDefaultMessage())
-        .isEqualTo("emailは既に使用されています。");
+        .isEqualTo("メールアドレスは既に使用されています。");
   }
 
   @Test
@@ -742,29 +826,16 @@ class UserAdminControllerTests {
     assertThat(bindingResult.getGlobalError().getDefaultMessage()).isEqualTo("未知のエラーが発生しました。");
   }
 
-  private void stubPlatformFormOptions() {
-    when(userAdminService.findActiveCompanies()).thenReturn(List.of(companyOption()));
-    when(userAdminService.findActiveDepartments()).thenReturn(List.of(departmentOption()));
-    when(userAdminService.findPlatformPermissionSetOptions())
-        .thenReturn(List.of(platformPermissionSetOption()));
-    when(userAdminService.findTenantPermissionSetOptions())
-        .thenReturn(List.of(tenantPermissionSetOption()));
+  private CompanySelectOption companyOption() {
+    return companyOption(10L);
   }
 
-  private CompanySelectOption companyOption() {
-    return new CompanySelectOption(10L, "KTHM", "北浜精密機器");
+  private CompanySelectOption companyOption(Long id) {
+    return new CompanySelectOption(id, "KTHM", "北浜精密機器");
   }
 
   private DepartmentSelectOption departmentOption() {
     return new DepartmentSelectOption(1L, 10L, "KTHM", "営業部");
-  }
-
-  private PermissionSetOption platformPermissionSetOption() {
-    return new PermissionSetOption("PLATFORM_ADMIN", "PLATFORM管理者");
-  }
-
-  private PermissionSetOption tenantPermissionSetOption() {
-    return new PermissionSetOption("TENANT_MANAGER", "テナント管理者");
   }
 
   private UserForm userFormPlatform() {

@@ -2,7 +2,6 @@ package com.example.workops.admin.department.web;
 
 import com.example.workops.admin.department.form.DepartmentForm;
 import com.example.workops.admin.department.form.DepartmentSearchForm;
-import com.example.workops.admin.department.model.DepartmentListItem;
 import com.example.workops.admin.department.model.DepartmentListPage;
 import com.example.workops.admin.department.service.DepartmentAdminService;
 import jakarta.validation.Valid;
@@ -18,9 +17,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** 部署一覧・登録・編集・削除画面を表示するController。 */
+/**
+ * 部署一覧と、一覧の上のダイアログで行う登録・編集・削除を扱うController。
+ *
+ * <p>部署は項目が少ないため、登録・編集の画面を持たない（デザインシステムの「入力用のダイアログ」）。
+ * 入力に誤りがあったときは、一覧を表示し直し、ダイアログを開いた状態で返す。
+ */
 @Controller
 public class DepartmentAdminController {
+
+  private static final String LIST_VIEW = "admin/department/department-list";
 
   private final DepartmentAdminService departmentAdminService;
 
@@ -36,18 +42,8 @@ public class DepartmentAdminController {
       Model model) {
     DepartmentListPage departmentListPage =
         departmentAdminService.findPlatformDepartmentList(companyId, departmentSearchForm);
-    prepareListModel(model, departmentListPage, true);
-    return "admin/department/department-list";
-  }
-
-  @GetMapping("/admin/companies/{companyId}/departments/new")
-  @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public String platformNewForm(@PathVariable Long companyId, Model model) {
-    DepartmentListPage departmentListPage =
-        departmentAdminService.findPlatformDepartmentFormPage(companyId);
-    model.addAttribute("departmentForm", DepartmentForm.empty());
-    prepareFormModel(model, departmentListPage, true, false, null);
-    return "admin/department/department-form";
+    prepareListModel(model, departmentListPage, true, DepartmentForm.empty(), null, null);
+    return LIST_VIEW;
   }
 
   @PostMapping("/admin/companies/{companyId}/departments")
@@ -58,39 +54,18 @@ public class DepartmentAdminController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    DepartmentListPage departmentListPage =
-        departmentAdminService.findPlatformDepartmentFormPage(companyId);
-    if (bindingResult.hasErrors()) {
-      prepareFormModel(model, departmentListPage, true, false, null);
-      return "admin/department/department-form";
-    }
-
-    try {
-      departmentAdminService.createPlatformDepartment(companyId, departmentForm);
-    } catch (ResponseStatusException exception) {
-      if (exception.getStatusCode().value() == HttpStatus.BAD_REQUEST.value()) {
-        bindingResult.rejectValue("code", "duplicate", "部署コードは既に使用されています。");
-        prepareFormModel(model, departmentListPage, true, false, null);
-        return "admin/department/department-form";
+    if (!bindingResult.hasErrors()) {
+      try {
+        departmentAdminService.createPlatformDepartment(companyId, departmentForm);
+        redirectAttributes.addFlashAttribute("message", "部署を登録しました。");
+        return "redirect:/admin/companies/{companyId}/departments";
+      } catch (ResponseStatusException exception) {
+        rejectDuplicateCode(bindingResult, exception);
       }
-      throw exception;
     }
-
-    redirectAttributes.addFlashAttribute("message", "部署を登録しました。");
-    return "redirect:/admin/companies/{companyId}/departments";
-  }
-
-  @GetMapping("/admin/companies/{companyId}/departments/{departmentId}/edit")
-  @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public String platformEditForm(
-      @PathVariable Long companyId, @PathVariable Long departmentId, Model model) {
-    DepartmentListPage departmentListPage =
-        departmentAdminService.findPlatformDepartmentFormPage(companyId);
-    DepartmentListItem department =
-        departmentAdminService.findPlatformDepartmentForEdit(companyId, departmentId);
-    model.addAttribute("departmentForm", DepartmentForm.from(department));
-    prepareFormModel(model, departmentListPage, true, true, departmentId);
-    return "admin/department/department-form";
+    prepareListModel(
+        model, platformListPage(companyId), true, departmentForm, "create", null);
+    return LIST_VIEW;
   }
 
   @PostMapping("/admin/companies/{companyId}/departments/{departmentId}")
@@ -102,16 +77,15 @@ public class DepartmentAdminController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    DepartmentListPage departmentListPage =
-        departmentAdminService.findPlatformDepartmentFormPage(companyId);
     departmentAdminService.findPlatformDepartmentForEdit(companyId, departmentId);
     if (bindingResult.hasErrors()) {
-      prepareFormModel(model, departmentListPage, true, true, departmentId);
-      return "admin/department/department-form";
+      prepareListModel(
+          model, platformListPage(companyId), true, departmentForm, "edit", departmentId);
+      return LIST_VIEW;
     }
 
     departmentAdminService.updatePlatformDepartment(companyId, departmentId, departmentForm);
-    redirectAttributes.addFlashAttribute("message", "部署を更新しました。");
+    redirectAttributes.addFlashAttribute("message", "部署を保存しました。");
     return "redirect:/admin/companies/{companyId}/departments";
   }
 
@@ -133,17 +107,8 @@ public class DepartmentAdminController {
       Model model) {
     DepartmentListPage departmentListPage =
         departmentAdminService.findTenantDepartmentList(departmentSearchForm);
-    prepareListModel(model, departmentListPage, false);
-    return "admin/department/department-list";
-  }
-
-  @GetMapping("/departments/new")
-  @PreAuthorize("hasAuthority('TENANT_MANAGER')")
-  public String tenantNewForm(Model model) {
-    DepartmentListPage departmentListPage = departmentAdminService.findTenantDepartmentFormPage();
-    model.addAttribute("departmentForm", DepartmentForm.empty());
-    prepareFormModel(model, departmentListPage, false, false, null);
-    return "admin/department/department-form";
+    prepareListModel(model, departmentListPage, false, DepartmentForm.empty(), null, null);
+    return LIST_VIEW;
   }
 
   @PostMapping("/departments")
@@ -153,36 +118,17 @@ public class DepartmentAdminController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    DepartmentListPage departmentListPage = departmentAdminService.findTenantDepartmentFormPage();
-    if (bindingResult.hasErrors()) {
-      prepareFormModel(model, departmentListPage, false, false, null);
-      return "admin/department/department-form";
-    }
-
-    try {
-      departmentAdminService.createTenantDepartment(departmentForm);
-    } catch (ResponseStatusException exception) {
-      if (exception.getStatusCode().value() == HttpStatus.BAD_REQUEST.value()) {
-        bindingResult.rejectValue("code", "duplicate", "部署コードは既に使用されています。");
-        prepareFormModel(model, departmentListPage, false, false, null);
-        return "admin/department/department-form";
+    if (!bindingResult.hasErrors()) {
+      try {
+        departmentAdminService.createTenantDepartment(departmentForm);
+        redirectAttributes.addFlashAttribute("message", "部署を登録しました。");
+        return "redirect:/departments";
+      } catch (ResponseStatusException exception) {
+        rejectDuplicateCode(bindingResult, exception);
       }
-      throw exception;
     }
-
-    redirectAttributes.addFlashAttribute("message", "部署を登録しました。");
-    return "redirect:/departments";
-  }
-
-  @GetMapping("/departments/{departmentId}/edit")
-  @PreAuthorize("hasAuthority('TENANT_MANAGER')")
-  public String tenantEditForm(@PathVariable Long departmentId, Model model) {
-    DepartmentListPage departmentListPage = departmentAdminService.findTenantDepartmentFormPage();
-    DepartmentListItem department =
-        departmentAdminService.findTenantDepartmentForEdit(departmentId);
-    model.addAttribute("departmentForm", DepartmentForm.from(department));
-    prepareFormModel(model, departmentListPage, false, true, departmentId);
-    return "admin/department/department-form";
+    prepareListModel(model, tenantListPage(), false, departmentForm, "create", null);
+    return LIST_VIEW;
   }
 
   @PostMapping("/departments/{departmentId}")
@@ -193,15 +139,14 @@ public class DepartmentAdminController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    DepartmentListPage departmentListPage = departmentAdminService.findTenantDepartmentFormPage();
     departmentAdminService.findTenantDepartmentForEdit(departmentId);
     if (bindingResult.hasErrors()) {
-      prepareFormModel(model, departmentListPage, false, true, departmentId);
-      return "admin/department/department-form";
+      prepareListModel(model, tenantListPage(), false, departmentForm, "edit", departmentId);
+      return LIST_VIEW;
     }
 
     departmentAdminService.updateTenantDepartment(departmentId, departmentForm);
-    redirectAttributes.addFlashAttribute("message", "部署を更新しました。");
+    redirectAttributes.addFlashAttribute("message", "部署を保存しました。");
     return "redirect:/departments";
   }
 
@@ -214,31 +159,50 @@ public class DepartmentAdminController {
     return "redirect:/departments";
   }
 
-  private void prepareListModel(
-      Model model, DepartmentListPage departmentListPage, boolean platformAdmin) {
-    model.addAttribute("departmentListPage", departmentListPage);
-    model.addAttribute("platformAdmin", platformAdmin);
+  private DepartmentListPage platformListPage(Long companyId) {
+    return departmentAdminService.findPlatformDepartmentList(
+        companyId, new DepartmentSearchForm(false));
   }
 
-  private void prepareFormModel(
+  private DepartmentListPage tenantListPage() {
+    return departmentAdminService.findTenantDepartmentList(new DepartmentSearchForm(false));
+  }
+
+  /** 部署コードの重複（400）だけを部署コードの欄のエラーにする。ほかは呼び出し元へ投げ直す。 */
+  private static void rejectDuplicateCode(
+      BindingResult bindingResult, ResponseStatusException exception) {
+    if (exception.getStatusCode().value() != HttpStatus.BAD_REQUEST.value()) {
+      throw exception;
+    }
+    bindingResult.rejectValue("code", "duplicate", "部署コードは既に使用されています。");
+  }
+
+  /**
+   * 一覧の表示に使う値を入れる。
+   *
+   * @param dialogMode 開いた状態で返すダイアログ（create・edit）。開かないときは null
+   * @param departmentId 編集のダイアログで開く部署。登録・開かないときは null
+   */
+  private void prepareListModel(
       Model model,
       DepartmentListPage departmentListPage,
       boolean platformAdmin,
-      boolean edit,
+      DepartmentForm departmentForm,
+      String dialogMode,
       Long departmentId) {
-    String listPath = "/departments";
-    if (platformAdmin) {
-      listPath = "/admin/companies/" + departmentListPage.companyId() + "/departments";
-    }
-    String formAction = listPath;
-    if (edit) {
-      formAction = listPath + "/" + departmentId;
+    String listPath =
+        platformAdmin
+            ? "/admin/companies/" + departmentListPage.companyId() + "/departments"
+            : "/departments";
+    if (!model.containsAttribute("departmentSearchForm")) {
+      model.addAttribute(
+          "departmentSearchForm", new DepartmentSearchForm(departmentListPage.showDeleted()));
     }
     model.addAttribute("departmentListPage", departmentListPage);
     model.addAttribute("platformAdmin", platformAdmin);
-    model.addAttribute("edit", edit);
+    model.addAttribute("departmentForm", departmentForm);
+    model.addAttribute("dialogMode", dialogMode);
     model.addAttribute("departmentId", departmentId);
-    model.addAttribute("formAction", formAction);
-    model.addAttribute("cancelHref", listPath);
+    model.addAttribute("listPath", listPath);
   }
 }

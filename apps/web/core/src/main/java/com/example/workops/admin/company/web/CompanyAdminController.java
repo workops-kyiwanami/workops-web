@@ -9,7 +9,6 @@ import com.example.workops.admin.company.model.CompanyListItem;
 import com.example.workops.admin.company.service.CompanyAdminService;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -38,15 +37,6 @@ public class CompanyAdminController {
       @ModelAttribute("companySearchForm") CompanySearchForm companySearchForm, Model model) {
     List<CompanyListItem> companies = companyAdminService.findCompanies(companySearchForm);
     model.addAttribute("companies", companies);
-    Map<Long, List<CompanyDataCount>> companyDataCounts =
-        companyAdminService.findCompanyDataCounts(companies);
-    model.addAttribute("companyDataCounts", companyDataCounts);
-    model.addAttribute(
-        "companyDataLabels",
-        companyDataCounts.values().stream()
-            .findFirst()
-            .map(counts -> counts.stream().map(CompanyDataCount::label).toList())
-            .orElse(List.of()));
     return "admin/company/company-list";
   }
 
@@ -55,10 +45,10 @@ public class CompanyAdminController {
   public String detail(@PathVariable Long companyId, Model model) {
     CompanyDetail company = companyAdminService.findCompanyDetail(companyId);
     model.addAttribute("company", company);
-    List<CompanyDataCount> companyDataCounts =
-        companyAdminService.findCompanyDataCounts(companyId);
-    model.addAttribute("companyDataCounts", companyDataCounts);
-    model.addAttribute("companyDataCountText", CompanyDataCount.format(companyDataCounts));
+    // 申請・資産などの件数は、削除の確認で配下の件数として伝えるときだけ使う
+    model.addAttribute(
+        "companyDataCountText",
+        CompanyDataCount.format(companyAdminService.findCompanyDataCounts(companyId)));
     return "admin/company/company-detail";
   }
 
@@ -99,7 +89,7 @@ public class CompanyAdminController {
     }
 
     redirectAttributes.addFlashAttribute("message", "会社を登録しました。");
-    return "redirect:/admin/companies/" + companyId + "/departments";
+    return "redirect:/admin/companies/" + companyId;
   }
 
   @PostMapping("/admin/companies/{companyId}/edit")
@@ -117,7 +107,7 @@ public class CompanyAdminController {
     }
 
     companyAdminService.updateCompany(companyId, companyEditForm);
-    redirectAttributes.addFlashAttribute("message", "会社を更新しました。");
+    redirectAttributes.addFlashAttribute("message", "会社を保存しました。");
     return "redirect:/admin/companies/{companyId}";
   }
 
@@ -132,10 +122,6 @@ public class CompanyAdminController {
   private void prepareEditModel(Model model, Long companyId, CompanyEditForm companyEditForm) {
     CompanyDetail company = companyAdminService.findCompanyDetail(companyId);
     model.addAttribute("company", company);
-    List<CompanyDataCount> companyDataCounts =
-        companyAdminService.findCompanyDataCounts(companyId);
-    model.addAttribute("companyDataCounts", companyDataCounts);
-    model.addAttribute("companyDataCountText", CompanyDataCount.format(companyDataCounts));
     model.addAttribute("companyEditForm", companyEditForm);
     model.addAttribute("formAction", "/admin/companies/" + companyId + "/edit");
     model.addAttribute("cancelHref", "/admin/companies/" + companyId);
@@ -151,7 +137,7 @@ public class CompanyAdminController {
       bindingResult.rejectValue("initialTenantManagerUsername", "duplicate", reason);
       return;
     }
-    if ("emailは既に使用されています。".equals(reason)) {
+    if ("メールアドレスは既に使用されています。".equals(reason)) {
       bindingResult.rejectValue("initialTenantManagerEmail", "duplicate", reason);
       return;
     }

@@ -2,6 +2,7 @@ package com.example.workops.request.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,7 +40,10 @@ class RequestControllerTests {
     String view = controller.list(model);
 
     assertThat(view).isEqualTo("request/list");
-    assertThat(model.asMap()).containsEntry("requests", requests).containsEntry("canCreate", true);
+    assertThat(model.asMap())
+        .containsEntry("requests", requests)
+        .containsEntry("canCreate", true)
+        .doesNotContainKey("requestAssetOptions");
   }
 
   @Test
@@ -109,7 +113,9 @@ class RequestControllerTests {
         .containsEntry("canEdit", true)
         .containsEntry("canSubmit", false)
         .containsEntry("canWithdraw", true)
-        .containsEntry("canReview", false);
+        .containsEntry("canReview", false)
+        .containsEntry("requestReviewForm", RequestReviewForm.empty())
+        .containsEntry("reviewDialog", null);
   }
 
   @Test
@@ -178,7 +184,7 @@ class RequestControllerTests {
 
     assertThat(view).isEqualTo("redirect:/requests/10");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "申請を取下げました。");
+        .containsEntry("message", "申請を取り下げました。");
   }
 
   @Test
@@ -193,31 +199,28 @@ class RequestControllerTests {
   }
 
   @Test
-  void rejectFormPreparesReviewMetadata() {
+  void rejectShowsDetailWithRejectDialogWhenValidationErrors() {
     RequestDetail detail = requestDetail(10L, 20L, "SUBMITTED");
-    when(requestCommandService.findSubmittedForReject(10L)).thenReturn(detail);
-
-    String view = controller.rejectForm(10L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("request/review-form");
-    assertThat((new ExtendedModelMap()).asMap()).isEmpty();
-    assertThat(controller).isNotNull();
-  }
-
-  @Test
-  void rejectShowsFormWhenValidationErrors() {
-    RequestDetail detail = requestDetail(10L, 20L, "SUBMITTED");
-    RequestReviewForm form = new RequestReviewForm("却下理由");
+    RequestReviewForm form = new RequestReviewForm("");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestReviewForm");
     bindingResult.rejectValue("reviewComment", "required", "入力必須です");
     when(requestCommandService.findSubmittedForReject(10L)).thenReturn(detail);
+    when(requestQueryService.findDetail(10L)).thenReturn(detail);
+    when(requestQueryService.canReview(detail)).thenReturn(true);
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.reject(
-            10L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.reject(10L, form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("request/review-form");
+    assertThat(view).isEqualTo("request/detail");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("request", detail)
+        .containsEntry("canReview", true)
+        .containsEntry("requestReviewForm", form)
+        .containsEntry("reviewDialog", "reject");
+    verify(requestCommandService).findSubmittedForReject(10L);
+    verify(requestCommandService, never()).rejectSubmitted(10L, form);
   }
 
   @Test
@@ -237,17 +240,6 @@ class RequestControllerTests {
   }
 
   @Test
-  void remandFormPreparesReviewMetadata() {
-    RequestDetail detail = requestDetail(10L, 20L, "SUBMITTED");
-    when(requestCommandService.findSubmittedForRemand(10L)).thenReturn(detail);
-
-    String view = controller.remandForm(10L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("request/review-form");
-    assertThat((new ExtendedModelMap()).asMap()).isEmpty();
-  }
-
-  @Test
   void remandRedirectsAfterSuccess() {
     RequestDetail detail = requestDetail(10L, 20L, "SUBMITTED");
     RequestReviewForm form = new RequestReviewForm("差戻し理由");
@@ -260,23 +252,32 @@ class RequestControllerTests {
 
     assertThat(view).isEqualTo("redirect:/requests/10");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "申請を差戻ししました。");
+        .containsEntry("message", "申請を差し戻しました。");
   }
 
   @Test
-  void remandShowsFormWhenValidationErrors() {
+  void remandShowsDetailWithRemandDialogWhenValidationErrors() {
     RequestDetail detail = requestDetail(10L, 20L, "SUBMITTED");
-    RequestReviewForm form = new RequestReviewForm("差戻し理由");
+    RequestReviewForm form = new RequestReviewForm("");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestReviewForm");
     bindingResult.rejectValue("reviewComment", "required", "入力必須です");
     when(requestCommandService.findSubmittedForRemand(10L)).thenReturn(detail);
+    when(requestQueryService.findDetail(10L)).thenReturn(detail);
+    when(requestQueryService.canReview(detail)).thenReturn(true);
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.remand(
-            10L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.remand(10L, form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("request/review-form");
+    assertThat(view).isEqualTo("request/detail");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("request", detail)
+        .containsEntry("canReview", true)
+        .containsEntry("requestReviewForm", form)
+        .containsEntry("reviewDialog", "remand");
+    verify(requestCommandService).findSubmittedForRemand(10L);
+    verify(requestCommandService, never()).remandSubmitted(10L, form);
   }
 
   private RequestForm requestForm() {

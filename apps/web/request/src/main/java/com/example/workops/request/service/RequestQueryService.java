@@ -10,7 +10,6 @@ import com.example.workops.request.model.RequestDetail;
 import com.example.workops.request.model.RequestListItem;
 import com.example.workops.request.model.RequestTypeOption;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -83,18 +82,6 @@ public class RequestQueryService {
   public List<AssetOption> findAssetOptions() {
     LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
     return assetQueryService.findAssetOptions(currentUser.companyId());
-  }
-
-  /**
-   * 申請一覧に紐づく資産を、論理削除済みも含めて取得する。
-   *
-   * @param requests 申請一覧
-   * @return 資産IDをキーにした資産
-   */
-  public Map<Long, AssetOption> findRequestAssetOptions(List<RequestListItem> requests) {
-    LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
-    return assetQueryService.findAssetOptionsByIds(
-        currentUser.companyId(), requests.stream().map(RequestListItem::assetId).toList());
   }
 
   /**

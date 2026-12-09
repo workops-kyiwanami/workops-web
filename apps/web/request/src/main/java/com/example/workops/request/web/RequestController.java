@@ -36,7 +36,6 @@ public class RequestController {
   public String list(Model model) {
     List<RequestListItem> requests = requestQueryService.findList();
     model.addAttribute("requests", requests);
-    model.addAttribute("requestAssetOptions", requestQueryService.findRequestAssetOptions(requests));
     model.addAttribute("canCreate", requestQueryService.canCreateDraft());
     return "request/list";
   }
@@ -69,13 +68,7 @@ public class RequestController {
   @GetMapping("/requests/{id}")
   @PreAuthorize("hasAnyAuthority('REQUEST_VIEWER','REQUEST_EDITOR','REQUEST_MANAGER')")
   public String detail(@PathVariable Long id, Model model) {
-    RequestDetail request = requestQueryService.findDetail(id);
-    model.addAttribute("request", request);
-    model.addAttribute("requestAssetOption", requestQueryService.findRequestAssetOption(request));
-    model.addAttribute("canEdit", requestQueryService.canEditDraft(request));
-    model.addAttribute("canSubmit", requestQueryService.canSubmit(request));
-    model.addAttribute("canWithdraw", requestQueryService.canWithdraw(request));
-    model.addAttribute("canReview", requestQueryService.canReview(request));
+    prepareDetailModel(model, id, RequestReviewForm.empty(), null);
     return "request/detail";
   }
 
@@ -119,7 +112,7 @@ public class RequestController {
   @PreAuthorize("hasAnyAuthority('REQUEST_EDITOR','REQUEST_MANAGER')")
   public String withdraw(@PathVariable Long id, RedirectAttributes redirectAttributes) {
     requestCommandService.withdrawSubmitted(id);
-    redirectAttributes.addFlashAttribute("message", "申請を取下げました。");
+    redirectAttributes.addFlashAttribute("message", "申請を取り下げました。");
     return "redirect:/requests/" + id;
   }
 
@@ -131,15 +124,6 @@ public class RequestController {
     return "redirect:/requests/" + id;
   }
 
-  @GetMapping("/requests/{id}/reject")
-  @PreAuthorize("hasAuthority('REQUEST_MANAGER')")
-  public String rejectForm(@PathVariable Long id, Model model) {
-    RequestDetail request = requestCommandService.findSubmittedForReject(id);
-    model.addAttribute("requestReviewForm", RequestReviewForm.empty());
-    prepareReviewFormModel(model, request, "reject", "申請却下", "却下理由", "却下");
-    return "request/review-form";
-  }
-
   @PostMapping("/requests/{id}/reject")
   @PreAuthorize("hasAuthority('REQUEST_MANAGER')")
   public String reject(
@@ -148,24 +132,15 @@ public class RequestController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    RequestDetail request = requestCommandService.findSubmittedForReject(id);
+    requestCommandService.findSubmittedForReject(id);
     if (bindingResult.hasErrors()) {
-      prepareReviewFormModel(model, request, "reject", "申請却下", "却下理由", "却下");
-      return "request/review-form";
+      prepareDetailModel(model, id, requestReviewForm, "reject");
+      return "request/detail";
     }
 
     requestCommandService.rejectSubmitted(id, requestReviewForm);
     redirectAttributes.addFlashAttribute("message", "申請を却下しました。");
     return "redirect:/requests/" + id;
-  }
-
-  @GetMapping("/requests/{id}/remand")
-  @PreAuthorize("hasAuthority('REQUEST_MANAGER')")
-  public String remandForm(@PathVariable Long id, Model model) {
-    RequestDetail request = requestCommandService.findSubmittedForRemand(id);
-    model.addAttribute("requestReviewForm", RequestReviewForm.empty());
-    prepareReviewFormModel(model, request, "remand", "申請差戻し", "差戻し理由", "差戻し");
-    return "request/review-form";
   }
 
   @PostMapping("/requests/{id}/remand")
@@ -176,14 +151,14 @@ public class RequestController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    RequestDetail request = requestCommandService.findSubmittedForRemand(id);
+    requestCommandService.findSubmittedForRemand(id);
     if (bindingResult.hasErrors()) {
-      prepareReviewFormModel(model, request, "remand", "申請差戻し", "差戻し理由", "差戻し");
-      return "request/review-form";
+      prepareDetailModel(model, id, requestReviewForm, "remand");
+      return "request/detail";
     }
 
     requestCommandService.remandSubmitted(id, requestReviewForm);
-    redirectAttributes.addFlashAttribute("message", "申請を差戻ししました。");
+    redirectAttributes.addFlashAttribute("message", "申請を差し戻しました。");
     return "redirect:/requests/" + id;
   }
 
@@ -194,17 +169,22 @@ public class RequestController {
     model.addAttribute("requestId", requestId);
   }
 
-  private void prepareReviewFormModel(
-      Model model,
-      RequestDetail request,
-      String reviewAction,
-      String pageTitle,
-      String commentLabel,
-      String submitLabel) {
+  /**
+   * 申請詳細の表示に使う値を入れる。
+   *
+   * @param requestReviewForm 却下・差戻しの理由。理由が空で戻ったときは送られた値
+   * @param reviewDialog 開いた状態で返す理由のダイアログ（reject・remand）。開かないときは null
+   */
+  private void prepareDetailModel(
+      Model model, Long id, RequestReviewForm requestReviewForm, String reviewDialog) {
+    RequestDetail request = requestQueryService.findDetail(id);
     model.addAttribute("request", request);
-    model.addAttribute("reviewAction", reviewAction);
-    model.addAttribute("pageTitle", pageTitle);
-    model.addAttribute("commentLabel", commentLabel);
-    model.addAttribute("submitLabel", submitLabel);
+    model.addAttribute("requestAssetOption", requestQueryService.findRequestAssetOption(request));
+    model.addAttribute("canEdit", requestQueryService.canEditDraft(request));
+    model.addAttribute("canSubmit", requestQueryService.canSubmit(request));
+    model.addAttribute("canWithdraw", requestQueryService.canWithdraw(request));
+    model.addAttribute("canReview", requestQueryService.canReview(request));
+    model.addAttribute("requestReviewForm", requestReviewForm);
+    model.addAttribute("reviewDialog", reviewDialog);
   }
 }

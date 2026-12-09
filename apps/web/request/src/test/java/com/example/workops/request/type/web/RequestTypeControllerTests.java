@@ -38,28 +38,34 @@ class RequestTypeControllerTests {
 
     assertThat(view).isEqualTo("request/type/request-type-list");
     assertThat(model.asMap())
-        .containsEntry("requestTypes", List.of(requestTypeListItem(1L, "REQ01")));
+        .containsEntry("requestTypes", List.of(requestTypeListItem(1L, "REQ01")))
+        .containsEntry("requestTypeForm", RequestTypeForm.empty())
+        .containsEntry("dialogMode", null)
+        .containsEntry("requestTypeId", null);
   }
 
   @Test
-  void newFormShowsEmptyForm() {
-    String view = controller.newForm(new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("request/type/request-type-form");
-  }
-
-  @Test
-  void createShowsFormWhenValidationErrors() {
+  void createShowsListWithCreateDialogWhenValidationErrors() {
     RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     bindingResult.rejectValue("code", "required", "入力必須");
+    RequestTypeSearchForm searchForm = new RequestTypeSearchForm(false);
+    when(requestTypeService.findList(searchForm))
+        .thenReturn(List.of(requestTypeListItem(1L, "REQ01")));
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    String view =
-        controller.create(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    String view = controller.create(form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("request/type/request-type-form");
+    assertThat(view).isEqualTo("request/type/request-type-list");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("requestTypes", List.of(requestTypeListItem(1L, "REQ01")))
+        .containsEntry("requestTypeSearchForm", searchForm)
+        .containsEntry("requestTypeForm", form)
+        .containsEntry("dialogMode", "create")
+        .containsEntry("requestTypeId", null);
+    verify(requestTypeService, never()).isDuplicateCodeForCreate(form.code());
+    verify(requestTypeService, never()).create(form);
   }
 
   @Test
@@ -68,11 +74,13 @@ class RequestTypeControllerTests {
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     when(requestTypeService.isDuplicateCodeForCreate(form.code())).thenReturn(true);
 
-    String view =
-        controller.create(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    assertThat(view).isEqualTo("request/type/request-type-form");
+    String view = controller.create(form, bindingResult, model, new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("request/type/request-type-list");
+    assertThat(model.asMap()).containsEntry("dialogMode", "create");
+    verify(requestTypeService, never()).create(form);
     assertThat(bindingResult.getFieldError("code")).isNotNull();
     assertThat(bindingResult.getFieldError("code").getCode()).isEqualTo("duplicate");
     assertThat(bindingResult.getFieldError("code").getDefaultMessage())
@@ -85,11 +93,13 @@ class RequestTypeControllerTests {
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     when(requestTypeService.isDuplicateCodeForCreate(form.code())).thenReturn(true);
 
-    String view =
-        controller.create(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    assertThat(view).isEqualTo("request/type/request-type-form");
+    String view = controller.create(form, bindingResult, model, new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("request/type/request-type-list");
+    assertThat(model.asMap()).containsEntry("dialogMode", "create");
+    verify(requestTypeService, never()).create(form);
     assertThat(bindingResult.getFieldError("code")).isNotNull();
   }
 
@@ -111,27 +121,25 @@ class RequestTypeControllerTests {
   }
 
   @Test
-  void editFormShowsFormModel() {
-    when(requestTypeService.findForEdit(1L)).thenReturn(requestTypeDetail(1L, "REQ01"));
-    String view = controller.editForm(1L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("request/type/request-type-form");
-    verify(requestTypeService).findForEdit(1L);
-  }
-
-  @Test
-  void updateShowsFormWhenValidationErrors() {
+  void updateShowsListWithEditDialogWhenValidationErrors() {
     RequestTypeForm form = new RequestTypeForm("REQ01", "備品購入", 1, false);
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "requestTypeForm");
     bindingResult.rejectValue("name", "required", "入力必須");
     when(requestTypeService.findForEdit(1L)).thenReturn(requestTypeDetail(1L, "REQ01"));
 
-    String view =
-        controller.update(
-            1L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    assertThat(view).isEqualTo("request/type/request-type-form");
+    String view =
+        controller.update(1L, form, bindingResult, model, new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("request/type/request-type-list");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("requestTypeSearchForm", new RequestTypeSearchForm(false))
+        .containsEntry("requestTypeForm", form)
+        .containsEntry("dialogMode", "edit")
+        .containsEntry("requestTypeId", 1L);
+    verify(requestTypeService).findForEdit(1L);
     verify(requestTypeService, never()).update(1L, form);
   }
 
@@ -147,7 +155,7 @@ class RequestTypeControllerTests {
 
     assertThat(view).isEqualTo("redirect:/masters/request-types");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "申請種別を更新しました。");
+        .containsEntry("message", "申請種別を保存しました。");
   }
 
   @Test

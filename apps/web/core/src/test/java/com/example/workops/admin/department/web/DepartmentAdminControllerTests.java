@@ -41,44 +41,37 @@ class DepartmentAdminControllerTests {
     assertThat(view).isEqualTo("admin/department/department-list");
     assertThat(model.asMap())
         .containsEntry("departmentListPage", page)
-        .containsEntry("platformAdmin", true);
+        .containsEntry("platformAdmin", true)
+        .containsEntry("departmentForm", DepartmentForm.empty())
+        .containsEntry("dialogMode", null)
+        .containsEntry("departmentId", null)
+        .containsEntry("listPath", "/admin/companies/1/departments");
     verify(departmentAdminService).findPlatformDepartmentList(1L, searchForm);
   }
 
   @Test
-  void platformNewFormLoadsFormModel() {
-    DepartmentListPage page = departmentListPage(1L, false);
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L)).thenReturn(page);
-    ExtendedModelMap model = new ExtendedModelMap();
-
-    String view = controller.platformNewForm(1L, model);
-
-    assertThat(view).isEqualTo("admin/department/department-form");
-    assertThat(model.asMap())
-        .containsEntry("departmentListPage", page)
-        .containsEntry("platformAdmin", true)
-        .containsEntry("edit", false)
-        .containsEntry("departmentId", null)
-        .containsEntry("formAction", "/admin/companies/1/departments")
-        .containsEntry("cancelHref", "/admin/companies/1/departments");
-    assertThat(model.asMap()).containsEntry("departmentForm", DepartmentForm.empty());
-  }
-
-  @Test
-  void platformCreateShowsFormWhenValidationErrors() {
-    DepartmentListPage page = departmentListPage(1L, false);
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L)).thenReturn(page);
+  void platformCreateShowsListWithCreateDialogWhenValidationErrors() {
+    DepartmentListPage page = departmentListPage(1L, true);
+    when(departmentAdminService.findPlatformDepartmentList(1L, new DepartmentSearchForm(false)))
+        .thenReturn(page);
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
     bindingResult.rejectValue("code", "required", "入力必須です");
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.platformCreate(
-            1L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.platformCreate(1L, form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("admin/department/department-form");
+    assertThat(view).isEqualTo("admin/department/department-list");
     assertThat(bindingResult.hasErrors()).isTrue();
-    verify(departmentAdminService).findPlatformDepartmentFormPage(1L);
+    assertThat(model.asMap())
+        .containsEntry("departmentListPage", page)
+        .containsEntry("platformAdmin", true)
+        .containsEntry("departmentForm", form)
+        .containsEntry("dialogMode", "create")
+        .containsEntry("departmentId", null)
+        .containsEntry("listPath", "/admin/companies/1/departments")
+        .containsEntry("departmentSearchForm", new DepartmentSearchForm(false));
     verify(departmentAdminService, org.mockito.Mockito.never()).createPlatformDepartment(1L, form);
   }
 
@@ -86,16 +79,17 @@ class DepartmentAdminControllerTests {
   void platformCreateRejectsDuplicateCode() {
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L))
-        .thenReturn(departmentListPage(1L, false));
+    when(departmentAdminService.findPlatformDepartmentList(1L, new DepartmentSearchForm(false)))
+        .thenReturn(departmentListPage(1L, true));
     when(departmentAdminService.createPlatformDepartment(1L, form))
         .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "部署コードは既に使用されています。"));
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.platformCreate(
-            1L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.platformCreate(1L, form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("admin/department/department-form");
+    assertThat(view).isEqualTo("admin/department/department-list");
+    assertThat(model.asMap()).containsEntry("dialogMode", "create");
     assertThat(bindingResult.getFieldError("code")).isNotNull();
     assertThat(bindingResult.getFieldError("code").getCode()).isEqualTo("duplicate");
     assertThat(bindingResult.getFieldError("code").getDefaultMessage())
@@ -106,8 +100,6 @@ class DepartmentAdminControllerTests {
   void platformCreateRethrowsInternalServerError() {
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L))
-        .thenReturn(departmentListPage(1L, false));
     when(departmentAdminService.createPlatformDepartment(1L, form))
         .thenThrow(new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "fatal"));
 
@@ -139,35 +131,30 @@ class DepartmentAdminControllerTests {
   }
 
   @Test
-  void platformEditFormLoadsFormAndModel() {
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L))
-        .thenReturn(departmentListPage(1L, false));
-    when(departmentAdminService.findPlatformDepartmentForEdit(1L, 3L))
-        .thenReturn(departmentListItem(3L));
-
-    String view = controller.platformEditForm(1L, 3L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("admin/department/department-form");
-  }
-
-  @Test
-  void platformUpdateShowsFormWhenHasErrors() {
-    DepartmentListPage page = departmentListPage(1L, false);
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L)).thenReturn(page);
+  void platformUpdateShowsListWithEditDialogWhenHasErrors() {
+    DepartmentListPage page = departmentListPage(1L, true);
+    when(departmentAdminService.findPlatformDepartmentList(1L, new DepartmentSearchForm(false)))
+        .thenReturn(page);
     when(departmentAdminService.findPlatformDepartmentForEdit(1L, 3L))
         .thenReturn(departmentListItem(3L));
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
     bindingResult.rejectValue("name", "required", "入力必須です");
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
         controller.platformUpdate(
-            1L, 3L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+            1L, 3L, form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("admin/department/department-form");
+    assertThat(view).isEqualTo("admin/department/department-list");
     assertThat(bindingResult.hasErrors()).isTrue();
+    assertThat(model.asMap())
+        .containsEntry("departmentListPage", page)
+        .containsEntry("departmentForm", form)
+        .containsEntry("dialogMode", "edit")
+        .containsEntry("departmentId", 3L)
+        .containsEntry("listPath", "/admin/companies/1/departments");
     verify(departmentAdminService).findPlatformDepartmentForEdit(1L, 3L);
-    verify(departmentAdminService).findPlatformDepartmentFormPage(1L);
     verify(departmentAdminService, org.mockito.Mockito.never())
         .updatePlatformDepartment(1L, 3L, form);
   }
@@ -176,8 +163,6 @@ class DepartmentAdminControllerTests {
   void platformUpdateRedirectsAfterSuccess() {
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
-    when(departmentAdminService.findPlatformDepartmentFormPage(1L))
-        .thenReturn(departmentListPage(1L, false));
     when(departmentAdminService.findPlatformDepartmentForEdit(1L, 3L))
         .thenReturn(departmentListItem(3L));
     RedirectAttributes redirectAttributes = new RedirectAttributesModelMap();
@@ -188,7 +173,7 @@ class DepartmentAdminControllerTests {
 
     assertThat(view).isEqualTo("redirect:/admin/companies/{companyId}/departments");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "部署を更新しました。");
+        .containsEntry("message", "部署を保存しました。");
   }
 
   @Test
@@ -214,62 +199,62 @@ class DepartmentAdminControllerTests {
     assertThat(view).isEqualTo("admin/department/department-list");
     assertThat(model.asMap())
         .containsEntry("departmentListPage", page)
-        .containsEntry("platformAdmin", false);
+        .containsEntry("platformAdmin", false)
+        .containsEntry("departmentForm", DepartmentForm.empty())
+        .containsEntry("dialogMode", null)
+        .containsEntry("listPath", "/departments");
     verify(departmentAdminService).findTenantDepartmentList(new DepartmentSearchForm(false));
   }
 
   @Test
-  void tenantNewFormLoadsFormAndModel() {
-    when(departmentAdminService.findTenantDepartmentFormPage())
-        .thenReturn(departmentListPage(2L, false));
-
-    String view = controller.tenantNewForm(new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("admin/department/department-form");
-    verify(departmentAdminService).findTenantDepartmentFormPage();
-  }
-
-  @Test
-  void tenantCreateShowsFormWhenValidationErrors() {
-    DepartmentListPage page = departmentListPage(2L, false);
-    when(departmentAdminService.findTenantDepartmentFormPage()).thenReturn(page);
+  void tenantCreateShowsListWithCreateDialogWhenValidationErrors() {
+    DepartmentListPage page = departmentListPage(2L, true);
+    when(departmentAdminService.findTenantDepartmentList(new DepartmentSearchForm(false)))
+        .thenReturn(page);
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
     bindingResult.rejectValue("code", "required", "入力必須です");
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.tenantCreate(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.tenantCreate(form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("admin/department/department-form");
-    verify(departmentAdminService).findTenantDepartmentFormPage();
+    assertThat(view).isEqualTo("admin/department/department-list");
+    assertThat(model.asMap())
+        .containsEntry("departmentListPage", page)
+        .containsEntry("platformAdmin", false)
+        .containsEntry("departmentForm", form)
+        .containsEntry("dialogMode", "create")
+        .containsEntry("departmentId", null)
+        .containsEntry("listPath", "/departments")
+        .containsEntry("departmentSearchForm", new DepartmentSearchForm(false));
     verify(departmentAdminService, org.mockito.Mockito.never()).createTenantDepartment(form);
   }
 
   @Test
   void tenantCreateRejectsDuplicateCode() {
-    DepartmentListPage page = departmentListPage(2L, false);
+    DepartmentListPage page = departmentListPage(2L, true);
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
-    when(departmentAdminService.findTenantDepartmentFormPage()).thenReturn(page);
+    when(departmentAdminService.findTenantDepartmentList(new DepartmentSearchForm(false)))
+        .thenReturn(page);
     when(departmentAdminService.createTenantDepartment(form))
         .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "部署コードは既に使用されています。"));
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.tenantCreate(
-            form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.tenantCreate(form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("admin/department/department-form");
+    assertThat(view).isEqualTo("admin/department/department-list");
+    assertThat(model.asMap()).containsEntry("dialogMode", "create");
     assertThat(bindingResult.getFieldError("code")).isNotNull();
     assertThat(bindingResult.getFieldError("code").getCode()).isEqualTo("duplicate");
   }
 
   @Test
   void tenantCreateRethrowsInternalServerError() {
-    DepartmentListPage page = departmentListPage(2L, false);
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
-    when(departmentAdminService.findTenantDepartmentFormPage()).thenReturn(page);
     when(departmentAdminService.createTenantDepartment(form))
         .thenThrow(new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "fatal"));
 
@@ -299,32 +284,26 @@ class DepartmentAdminControllerTests {
   }
 
   @Test
-  void tenantEditFormLoadsFormAndModel() {
-    when(departmentAdminService.findTenantDepartmentFormPage())
-        .thenReturn(departmentListPage(2L, false));
-    when(departmentAdminService.findTenantDepartmentForEdit(3L)).thenReturn(departmentListItem(3L));
-
-    String view = controller.tenantEditForm(3L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("admin/department/department-form");
-    verify(departmentAdminService).findTenantDepartmentFormPage();
-    verify(departmentAdminService).findTenantDepartmentForEdit(3L);
-  }
-
-  @Test
-  void tenantUpdateShowsFormWhenHasErrors() {
-    when(departmentAdminService.findTenantDepartmentFormPage())
-        .thenReturn(departmentListPage(2L, false));
+  void tenantUpdateShowsListWithEditDialogWhenHasErrors() {
+    DepartmentListPage page = departmentListPage(2L, true);
+    when(departmentAdminService.findTenantDepartmentList(new DepartmentSearchForm(false)))
+        .thenReturn(page);
     when(departmentAdminService.findTenantDepartmentForEdit(3L)).thenReturn(departmentListItem(3L));
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
     bindingResult.rejectValue("name", "required", "入力必須です");
+    ExtendedModelMap model = new ExtendedModelMap();
 
     String view =
-        controller.tenantUpdate(
-            3L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
+        controller.tenantUpdate(3L, form, bindingResult, model, new RedirectAttributesModelMap());
 
-    assertThat(view).isEqualTo("admin/department/department-form");
+    assertThat(view).isEqualTo("admin/department/department-list");
+    assertThat(model.asMap())
+        .containsEntry("departmentListPage", page)
+        .containsEntry("departmentForm", form)
+        .containsEntry("dialogMode", "edit")
+        .containsEntry("departmentId", 3L)
+        .containsEntry("listPath", "/departments");
     verify(departmentAdminService, org.mockito.Mockito.never()).updateTenantDepartment(3L, form);
   }
 
@@ -332,8 +311,6 @@ class DepartmentAdminControllerTests {
   void tenantUpdateRedirectsAfterSuccess() {
     DepartmentForm form = new DepartmentForm("DEV", "開発部");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "departmentForm");
-    when(departmentAdminService.findTenantDepartmentFormPage())
-        .thenReturn(departmentListPage(2L, false));
     when(departmentAdminService.findTenantDepartmentForEdit(3L)).thenReturn(departmentListItem(3L));
     RedirectAttributes redirectAttributes = new RedirectAttributesModelMap();
 
@@ -343,7 +320,7 @@ class DepartmentAdminControllerTests {
 
     assertThat(view).isEqualTo("redirect:/departments");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "部署を更新しました。");
+        .containsEntry("message", "部署を保存しました。");
   }
 
   @Test

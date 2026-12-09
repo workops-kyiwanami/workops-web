@@ -69,8 +69,8 @@
         <div class="nav nav-pills flex-md-column">
             <a class="nav-link" th:classappend="${current == 'assets'} ? 'active'" th:attr="aria-current=${current == 'assets'} ? 'page'" th:href="@{/assets}">資産</a>
             <a th:if="${nav.assetIntakes}" class="nav-link d-flex align-items-center gap-2" th:classappend="${current == 'asset-intakes'} ? 'active'" th:attr="aria-current=${current == 'asset-intakes'} ? 'page'" th:href="@{/asset-intakes}">
-                受け入れ待ち
-                <span th:if="${nav.pendingAssetIntakeCount > 0}" class="badge rounded-pill text-warning-emphasis bg-warning-subtle ms-auto ws-num" th:text="${nav.pendingAssetIntakeCount}">3</span>
+                資産登録待ち
+                <span th:if="${nav.pendingAssetIntakeCount > 0}" class="ws-count ms-auto" th:text="${nav.pendingAssetIntakeCount}">3</span>
             </a>
             <a th:if="${nav.assetCategories}" class="nav-link" th:classappend="${current == 'asset-categories'} ? 'active'" th:attr="aria-current=${current == 'asset-categories'} ? 'page'" th:href="@{/masters/asset-categories}">資産分類</a>
         </div>
@@ -78,9 +78,12 @@
     <th:block th:if="${app == 'admin'}">
         <p class="px-3 mb-2 small text-body-secondary d-none d-md-block">管理</p>
         <div class="nav nav-pills flex-md-column">
+            <!--/* WorkOps管理者：会社と、会社に属さない運営のユーザー。会社の部署・ユーザーは会社詳細から開く */-->
             <a th:if="${nav.companies}" class="nav-link" th:classappend="${current == 'companies'} ? 'active'" th:attr="aria-current=${current == 'companies'} ? 'page'" th:href="@{/admin/companies}">会社</a>
+            <a th:if="${nav.platformUsers}" class="nav-link" th:classappend="${current == 'operators'} ? 'active'" th:attr="aria-current=${current == 'operators'} ? 'page'" th:href="@{/admin/users}">運営のユーザー</a>
+            <!--/* テナント管理者：自社の部署とユーザー */-->
             <a th:if="${nav.departments}" class="nav-link" th:classappend="${current == 'departments'} ? 'active'" th:attr="aria-current=${current == 'departments'} ? 'page'" th:href="@{/departments}">部署</a>
-            <a class="nav-link" th:classappend="${current == 'users'} ? 'active'" th:attr="aria-current=${current == 'users'} ? 'page'" th:href="@{${nav.usersPath()}}">ユーザー</a>
+            <a th:if="${nav.tenantUsers}" class="nav-link" th:classappend="${current == 'users'} ? 'active'" th:attr="aria-current=${current == 'users'} ? 'page'" th:href="@{/users}">ユーザー</a>
         </div>
     </th:block>
 </nav>
@@ -96,8 +99,87 @@
         : 'text-body-secondary border fw-normal'))))"
       th:text="${label}">状態</span>
 
+<!--/* 結果の通知（デザインシステムの Toast）。message があるときだけ右上に出し、7秒で消す。 */-->
+<div th:fragment="toast(message)" th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3 mt-5">
+    <div class="toast ws-toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
+        <div class="d-flex align-items-center">
+            <span class="ps-3 text-success">✓</span>
+            <div class="toast-body" th:text="${message}">登録しました。</div>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
+        </div>
+    </div>
+</div>
+
+<!--/* 差戻しの印。差戻しは状態ではなく、差し戻された申請は下書きに戻る。下書きのバッジの横に添える（デザインシステムの StatusBadge）。 */-->
+<span th:fragment="remandedMark" class="ws-remanded ms-1 text-nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="align-text-bottom"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>差戻し</span>
+
+<!--/* 登録日時と更新日時。どの表にもある値なので、業務の項目と並べず、画面の下に小さく1行で出す。 */-->
+<p th:fragment="recordTimes(createdAt, updatedAt)" class="small text-body-secondary mt-3 mb-0 ws-num">
+    登録 <span th:text="${#temporals.format(createdAt, 'yyyy/MM/dd HH:mm')}">2026/05/02 09:00</span>
+    ・更新 <span th:text="${#temporals.format(updatedAt, 'yyyy/MM/dd HH:mm')}">2026/12/09 18:06</span>
+</p>
+
 <footer th:fragment="footer">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 結果の通知を出し、確認ダイアログを開いたら「やめる」にフォーカスを置く（デザインシステムの ConfirmDialog）
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.ws-toast').forEach((toast) => bootstrap.Toast.getOrCreateInstance(toast).show());
+            document.querySelectorAll('.modal').forEach((modal) => {
+                modal.addEventListener('shown.bs.modal', () => {
+                    const first = modal.querySelector('[data-ws-autofocus]');
+                    if (first) {
+                        first.focus();
+                    }
+                });
+            });
+            // 入力の誤りで戻ったときは、送ったときの確認ダイアログを開いたまま見せる
+            document.querySelectorAll('.modal[data-ws-open="true"]').forEach((modal) => bootstrap.Modal.getOrCreateInstance(modal).show());
+
+            // マスタの登録・編集のダイアログ（#masterDialog）。編集ボタンの data-* から入力欄に値を入れて開く
+            const dialog = document.getElementById('masterDialog');
+            if (!dialog) {
+                return;
+            }
+            const form = dialog.querySelector('form');
+            const codeInput = dialog.querySelector('[data-field="code"]');
+            const fields = dialog.querySelectorAll('[data-field]');
+            const show = (mode, id) => {
+                const edit = mode === 'edit';
+                dialog.querySelector('[data-ws-title]').textContent = edit ? dialog.dataset.titleEdit : dialog.dataset.titleCreate;
+                dialog.querySelector('[data-ws-submit]').textContent = edit ? '保存' : '登録';
+                dialog.querySelector('[data-ws-create-only]').hidden = edit;
+                dialog.querySelector('[data-ws-edit-only]').hidden = !edit;
+                dialog.querySelector('[data-ws-code-text]').textContent = codeInput.value;
+                // 編集ではコードの欄を見せないが、値は送る
+                codeInput.type = edit ? 'hidden' : 'text';
+                fields.forEach((field) => field.removeAttribute('data-ws-autofocus'));
+                (edit ? dialog.querySelector('[data-field="name"]') : codeInput).setAttribute('data-ws-autofocus', '');
+                form.action = edit ? `${dialog.dataset.listPath}/${id}` : dialog.dataset.listPath;
+                bootstrap.Modal.getOrCreateInstance(dialog).show();
+            };
+            document.querySelectorAll('[data-ws-master-dialog]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const edit = button.dataset.wsMasterDialog === 'edit';
+                    dialog.querySelectorAll('.is-invalid').forEach((input) => input.classList.remove('is-invalid'));
+                    dialog.querySelectorAll('.invalid-feedback').forEach((feedback) => feedback.remove());
+                    fields.forEach((field) => {
+                        const value = edit ? button.dataset[field.dataset.field] : '';
+                        if (field.type === 'checkbox') {
+                            field.checked = value === 'true';
+                        } else {
+                            field.value = value ?? '';
+                        }
+                    });
+                    show(button.dataset.wsMasterDialog, button.dataset.id);
+                });
+            });
+            // 入力の誤りで戻ったときは、送ったときのダイアログを開いたまま見せる
+            if (dialog.dataset.open) {
+                show(dialog.dataset.open, dialog.dataset.targetId);
+            }
+        });
+    </script>
 </footer>
 </body>
 </html>

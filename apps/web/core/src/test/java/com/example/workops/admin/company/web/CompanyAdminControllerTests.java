@@ -35,12 +35,13 @@ class CompanyAdminControllerTests {
     CompanySearchForm searchForm = new CompanySearchForm(false);
     when(companyAdminService.findCompanies(searchForm)).thenReturn(companies);
 
-    String view = controller.list(searchForm, new ExtendedModelMap());
+    ExtendedModelMap model = new ExtendedModelMap();
+
+    String view = controller.list(searchForm, model);
 
     assertThat(view).isEqualTo("admin/company/company-list");
-    assertThat(((ExtendedModelMap) new ExtendedModelMap()).asMap()).isEmpty();
+    assertThat(model.asMap()).containsOnlyKeys("companies").containsEntry("companies", companies);
     verify(companyAdminService).findCompanies(searchForm);
-    verify(companyAdminService).findCompanyDataCounts(companies);
   }
 
   @Test
@@ -126,7 +127,7 @@ class CompanyAdminControllerTests {
     CompanyForm form = companyForm();
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "companyForm");
     when(companyAdminService.create(form))
-        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailは既に使用されています。"));
+        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "メールアドレスは既に使用されています。"));
 
     String view = controller.create(form, bindingResult, new RedirectAttributesModelMap());
 
@@ -135,7 +136,7 @@ class CompanyAdminControllerTests {
     assertThat(bindingResult.getFieldError("initialTenantManagerEmail").getCode())
         .isEqualTo("duplicate");
     assertThat(bindingResult.getFieldError("initialTenantManagerEmail").getDefaultMessage())
-        .isEqualTo("emailは既に使用されています。");
+        .isEqualTo("メールアドレスは既に使用されています。");
   }
 
   @Test
@@ -173,7 +174,7 @@ class CompanyAdminControllerTests {
 
     String view = controller.create(form, bindingResult, redirectAttributes);
 
-    assertThat(view).isEqualTo("redirect:/admin/companies/20/departments");
+    assertThat(view).isEqualTo("redirect:/admin/companies/20");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
         .containsEntry("message", "会社を登録しました。");
   }
@@ -207,7 +208,7 @@ class CompanyAdminControllerTests {
 
     assertThat(view).isEqualTo("redirect:/admin/companies/{companyId}");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "会社を更新しました。");
+        .containsEntry("message", "会社を保存しました。");
   }
 
   @Test

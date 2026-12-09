@@ -28,7 +28,6 @@ class NavigationModelAdviceTests {
 
     assertThat(nav.companies()).isTrue();
     assertThat(nav.platformUsers()).isTrue();
-    assertThat(nav.usersPath()).isEqualTo("/admin/users");
     assertThat(nav.adminPath()).isEqualTo("/admin/companies");
     assertThat(nav.departments()).isFalse();
     assertThat(nav.tenantUsers()).isFalse();
@@ -48,7 +47,6 @@ class NavigationModelAdviceTests {
     assertThat(nav.assetCategories()).isTrue();
     assertThat(nav.departments()).isTrue();
     assertThat(nav.tenantUsers()).isTrue();
-    assertThat(nav.usersPath()).isEqualTo("/users");
     assertThat(nav.adminPath()).isEqualTo("/users");
     assertThat(nav.companies()).isFalse();
     assertThat(nav.platformUsers()).isFalse();

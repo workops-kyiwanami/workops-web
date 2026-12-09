@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('会社詳細')}"></head>
+<!--/* 会社詳細。配下の部署とユーザーは節を置き、会社ごとの一覧へのリンクで開く（デザインシステムの「親子のマスタ」）。 */-->
+<head th:replace="~{layout :: head(${company.name()})}"></head>
 <body class="bg-body-tertiary d-flex flex-column min-vh-100">
 <header th:replace="~{layout :: header('admin')}"></header>
 
@@ -14,109 +15,84 @@
         </ol>
     </nav>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <h1 class="fs-4 fw-bold mb-0 me-2" th:text="${company.name()}">会社詳細</h1>
+        <h1 class="fs-4 fw-bold mb-0 me-2" th:text="${company.name()}">北浜精密機器株式会社</h1>
         <th:block th:if="${company.isDeleted()}"><span th:replace="~{layout :: statusBadge('DELETED', '削除済み')}">削除済み</span></th:block>
-        <div class="d-flex flex-wrap gap-2 ms-auto">
-            <a class="btn btn-outline-secondary"
-               th:href="@{/admin/companies/{companyId}/departments(companyId=${company.id()})}">部署一覧</a>
-            <a th:unless="${company.isDeleted()}"
-               class="btn btn-outline-secondary"
-               th:href="@{/admin/companies/{companyId}/edit(companyId=${company.id()})}">編集</a>
-            <button th:unless="${company.isDeleted()}"
-                    type="button"
-                    class="btn btn-outline-danger"
+        <div th:unless="${company.isDeleted()}" class="d-flex flex-wrap gap-2 ms-auto">
+            <button type="button"
+                    class="btn btn-outline-danger me-3"
                     data-bs-toggle="modal"
                     data-bs-target="#deleteCompanyModal">削除</button>
+            <a class="btn btn-outline-secondary"
+               th:href="@{/admin/companies/{companyId}/edit(companyId=${company.id()})}">編集</a>
         </div>
     </div>
 
-    <section class="card">
+    <section class="card mb-4">
         <div class="card-body">
-            <dl class="row mb-0">
-                <dt class="col-sm-3 fw-normal text-body-secondary">会社ID</dt>
-                <dd class="col-sm-9" th:text="${company.id()}">1</dd>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">会社コード</dt>
-                <dd class="col-sm-9" th:text="${company.code()}">KTHM_PRECISION</dd>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">会社名</dt>
-                <dd class="col-sm-9" th:text="${company.name()}">北浜精密機器株式会社</dd>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">状態</dt>
-                <dd class="col-sm-9">
-                    <span th:replace="~{layout :: statusBadge(${company.isDeleted()} ? 'DELETED' : 'ACTIVE', ${company.isDeleted()} ? '削除済み' : '有効')}">有効</span>
-                </dd>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">部署数</dt>
-                <dd class="col-sm-9" th:text="${company.departmentCount()}">4</dd>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">ユーザー数</dt>
-                <dd class="col-sm-9" th:text="${company.userCount()}">3</dd>
-
-                <th:block th:each="count : ${companyDataCounts}">
-                    <dt class="col-sm-3" th:text="${count.label() + '数'}">申請数</dt>
-                    <dd class="col-sm-9" th:text="${count.count()}">2</dd>
-                </th:block>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">作成日時</dt>
-                <dd class="col-sm-9 ws-num" th:text="${#temporals.format(company.createdAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</dd>
-
-                <dt class="col-sm-3 fw-normal text-body-secondary">更新日時</dt>
-                <dd class="col-sm-9 ws-num" th:text="${#temporals.format(company.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</dd>
+            <dl class="ws-detail">
+                <dt>会社コード</dt>
+                <dd class="ws-num" th:text="${company.code()}">KTHM_PRECISION</dd>
             </dl>
         </div>
     </section>
 
-    <div th:unless="${company.isDeleted()}" class="modal fade" id="deleteCompanyModal" tabindex="-1">
+    <div th:unless="${company.isDeleted()}" class="row g-4 mb-3">
+        <section class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header bg-body d-flex align-items-center">
+                    <h2 class="fs-5 fw-bold mb-0">部署</h2>
+                    <span class="ws-count ms-2" th:text="${company.departmentCount()}">4</span>
+                </div>
+                <div class="card-body">
+                    <a th:href="@{/admin/companies/{companyId}/departments(companyId=${company.id()})}">部署の一覧</a>
+                </div>
+            </div>
+        </section>
+        <section class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header bg-body d-flex align-items-center">
+                    <h2 class="fs-5 fw-bold mb-0">ユーザー</h2>
+                    <span class="ws-count ms-2" th:text="${company.userCount()}">3</span>
+                </div>
+                <div class="card-body">
+                    <a th:href="@{/admin/companies/{companyId}/users(companyId=${company.id()})}">ユーザーの一覧</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <p th:replace="~{layout :: recordTimes(${company.createdAt()}, ${company.updatedAt()})}"></p>
+
+    <div th:unless="${company.isDeleted()}" class="modal fade" id="deleteCompanyModal" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5 fw-bold">会社を削除しますか？</h2>
+                    <h2 class="modal-title fs-5 fw-bold">会社の削除</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-2">この会社を削除してよろしいですか？</p>
-                    <p class="mb-2 fw-semibold" th:text="${company.code() + ' / ' + company.name()}">
-                        KTHM_PRECISION / 北浜精密機器株式会社
-                    </p>
-                    <p class="text-danger mb-0"
-                       th:text="${'配下データ: 部署 ' + company.departmentCount() + ' 件、ユーザー ' + company.userCount() + ' 件、' + companyDataCountText + '。配下データは削除されません。'}">
-                        配下データは削除されません。
+                    <p class="mb-2 ws-num" th:text="${company.code() + ' / ' + company.name()}">KTHM_PRECISION / 北浜精密機器株式会社</p>
+                    <p class="mb-0"
+                       th:text="${'部署 ' + company.departmentCount() + ' 件、ユーザー ' + company.userCount() + ' 人、' + companyDataCountText + 'は残ります。元に戻せません。'}">
+                        配下のデータは消えずに残ります。
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-ws-autofocus>やめる</button>
                     <form method="post"
                           th:action="@{/admin/companies/{companyId}/delete(companyId=${company.id()})}">
                         <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-danger">削除する</button>
+                        <button type="submit" class="btn btn-danger">削除</button>
                     </form>
                 </div>
             </div>
         </div>
     </div>
 
-    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3 mt-5">
-        <div id="company-detail-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
-            <div class="d-flex">
-                <div class="toast-body" th:text="${message}">
-                    会社を更新しました。
-                </div>
-                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
-            </div>
-        </div>
-    </div>
+    <div th:replace="~{layout :: toast(${message})}"></div>
 </main>
 </div>
 
 <footer th:replace="~{layout :: footer}"></footer>
-<script th:if="${message}">
-    document.addEventListener('DOMContentLoaded', () => {
-        const toastElement = document.getElementById('company-detail-toast');
-        if (toastElement) {
-            bootstrap.Toast.getOrCreateInstance(toastElement).show();
-        }
-    });
-</script>
 </body>
 </html>

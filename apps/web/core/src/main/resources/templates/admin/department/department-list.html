@@ -1,95 +1,81 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('部署一覧')}"></head>
+<!--/*
+  部署一覧。登録・編集は一覧の上の入力用のダイアログで行う（デザインシステムの ConfirmDialog「入力用のダイアログ」）。
+  dialogMode（create・edit）があるときは、入力の誤りを見せるため、ダイアログを開いた状態で返す。
+*/-->
+<head th:replace="~{layout :: head('部署')}"></head>
 <body class="bg-body-tertiary d-flex flex-column min-vh-100">
 <header th:replace="~{layout :: header('admin')}"></header>
 
 <div class="d-md-flex flex-grow-1">
-<nav th:replace="~{layout :: sidenav('admin', ${nav.companies} ? 'companies' : 'departments')}"></nav>
+<nav th:replace="~{layout :: sidenav('admin', ${platformAdmin} ? 'companies' : 'departments')}"></nav>
 <main class="flex-grow-1 px-4 py-4">
-    <div th:if="${_csrf != null}" class="d-none" th:data-csrf-name="${_csrf.parameterName}" th:data-csrf-token="${_csrf.token}"></div>
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+    <nav th:if="${platformAdmin}" aria-label="パンくず">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a th:href="@{/admin/companies}">会社</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin/companies/{companyId}(companyId=${departmentListPage.companyId()})}" th:text="${departmentListPage.companyName()}">北浜精密機器株式会社</a></li>
+            <li class="breadcrumb-item active" aria-current="page">部署</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="fs-4 fw-bold mb-0">部署</h1>
         <div class="d-flex flex-wrap gap-2 ms-auto">
-            <a th:if="${platformAdmin}"
-                   class="btn btn-primary"
-                   th:href="@{/admin/companies/{companyId}/departments/new(companyId=${departmentListPage.companyId()})}">部署を登録</a>
-            <a th:unless="${platformAdmin}"
-                   class="btn btn-primary"
-                   th:href="@{/departments/new}">部署を登録</a>
+            <button type="button" class="btn btn-primary" data-ws-master-dialog="create">部署を登録</button>
         </div>
     </div>
-    <p class="text-body-secondary mb-4" th:text="${departmentListPage.companyCode() + ' / ' + departmentListPage.companyName()}">
-            KTHM_PRECISION / 北浜精密機器株式会社
-        </p>
 
     <section class="card">
         <div class="card-body">
-
-            <form class="border rounded p-3 mb-3 bg-body-tertiary"
-                  method="get"
-                  th:action="${platformAdmin} ? @{/admin/companies/{companyId}/departments(companyId=${departmentListPage.companyId()})} : @{/departments}"
-                  th:object="${departmentSearchForm}">
-                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-                    <div class="form-check">
-                        <input id="showDeleted"
-                               type="checkbox"
-                               class="form-check-input"
-                               th:field="*{showDeleted}">
-                        <label for="showDeleted" class="form-check-label">削除済みも表示</label>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <a th:if="${platformAdmin}"
-                           class="btn btn-outline-secondary"
-                           th:href="@{/admin/companies/{companyId}/departments(companyId=${departmentListPage.companyId()})}">クリア</a>
-                        <a th:unless="${platformAdmin}"
-                           class="btn btn-outline-secondary"
-                           th:href="@{/departments}">クリア</a>
-                        <button type="submit" class="btn btn-primary">表示</button>
-                    </div>
+            <form class="mb-3" method="get" th:action="@{${listPath}}" th:object="${departmentSearchForm}">
+                <div class="form-check">
+                    <input id="showDeleted"
+                           type="checkbox"
+                           class="form-check-input"
+                           th:field="*{showDeleted}"
+                           onchange="this.form.submit()">
+                    <label for="showDeleted" class="form-check-label">削除済みも表示</label>
                 </div>
             </form>
 
             <div th:if="${departmentListPage.departments().isEmpty()}" class="text-body-secondary">
-                表示できる部署はありません。
+                条件に合う部署はありません。
             </div>
 
             <div th:unless="${departmentListPage.departments().isEmpty()}" class="table-responsive">
                 <table class="table align-middle mb-0">
                     <thead>
                     <tr>
-                        <th scope="col">コード</th>
-                        <th scope="col">名称</th>
-                        <th scope="col">所属ユーザー</th>
-                        <th scope="col">状態</th>
-                        <th scope="col">作成日時</th>
-                        <th scope="col">更新日時</th>
-                        <th scope="col">操作</th>
+                        <th scope="col">部署名</th>
+                        <th scope="col">部署コード</th>
+                        <th scope="col" class="ws-num text-end">所属ユーザー</th>
+                        <th th:if="${departmentListPage.showDeleted()}" scope="col">状態</th>
+                        <th scope="col" class="ws-num text-end">更新日時</th>
+                        <th scope="col"><span class="visually-hidden">操作</span></th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="department : ${departmentListPage.departments()}">
-                        <td th:text="${department.code()}">ADMIN</td>
+                    <tr th:each="department : ${departmentListPage.departments()}" th:classappend="${department.isDeleted()} ? 'text-body-secondary'">
                         <td th:text="${department.name()}">総務部</td>
-                        <td th:text="${department.activeUserCount()}">2</td>
-                        <td>
+                        <td class="ws-num" th:text="${department.code()}">ADMIN</td>
+                        <td class="ws-num text-end" th:text="${department.activeUserCount()}">2</td>
+                        <td th:if="${departmentListPage.showDeleted()}">
                             <span th:replace="~{layout :: statusBadge(${department.isDeleted()} ? 'DELETED' : 'ACTIVE', ${department.isDeleted()} ? '削除済み' : '有効')}">有効</span>
                         </td>
-                        <td class="ws-num" th:text="${#temporals.format(department.createdAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
-                        <td class="ws-num" th:text="${#temporals.format(department.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
-                        <td>
-                            <div th:unless="${department.isDeleted()}" class="d-flex gap-2">
-                                <a th:if="${platformAdmin}"
-                                   class="btn btn-outline-primary btn-sm"
-                                   th:href="@{/admin/companies/{companyId}/departments/{departmentId}/edit(companyId=${departmentListPage.companyId()},departmentId=${department.id()})}">編集</a>
-                                <a th:unless="${platformAdmin}"
-                                   class="btn btn-outline-primary btn-sm"
-                                   th:href="@{/departments/{departmentId}/edit(departmentId=${department.id()})}">編集</a>
+                        <td class="ws-num text-end" th:text="${#temporals.format(department.updatedAt(), 'yyyy/MM/dd HH:mm')}">2026/01/01 09:00</td>
+                        <td class="text-end text-nowrap">
+                            <th:block th:unless="${department.isDeleted()}">
                                 <button type="button"
-                                        class="btn btn-outline-danger btn-sm"
+                                        class="btn btn-ghost btn-sm"
+                                        data-ws-master-dialog="edit"
+                                        th:data-id="${department.id()}"
+                                        th:data-code="${department.code()}"
+                                        th:data-name="${department.name()}">編集</button>
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm ms-3"
                                         data-bs-toggle="modal"
                                         th:data-bs-target="${'#deleteDepartmentModal-' + department.id()}">削除</button>
-                            </div>
+                            </th:block>
                         </td>
                     </tr>
                     </tbody>
@@ -98,66 +84,92 @@
         </div>
     </section>
 
+    <!--/* 登録・編集のダイアログ。編集では部署コードを変えられないため、値だけを見せて hidden で送る。 */-->
+    <div class="modal fade" id="masterDialog" tabindex="-1" data-bs-backdrop="static"
+         th:data-open="${dialogMode}"
+         th:data-list-path="${listPath}"
+         th:data-target-id="${departmentId}"
+         data-title-create="部署の登録"
+         data-title-edit="部署の編集">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" th:action="@{${listPath}}" th:object="${departmentForm}" novalidate>
+                    <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5 fw-bold" data-ws-title>部署の登録</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3" data-ws-create-only>
+                            <label for="departmentCode" class="form-label">部署コード<span class="ws-required">必須</span></label>
+                            <input id="departmentCode"
+                                   type="text"
+                                   class="form-control ws-num"
+                                   th:field="*{code}"
+                                   th:classappend="${#fields.hasErrors('code')} ? ' is-invalid'"
+                                   data-field="code" placeholder="ADMIN">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">部署コードを入力してください。</div>
+                        </div>
+                        <dl class="ws-detail mb-3" data-ws-edit-only>
+                            <dt>部署コード</dt>
+                            <dd class="ws-num" data-ws-code-text th:text="*{code}">ADMIN</dd>
+                        </dl>
+                        <div class="mb-0">
+                            <label for="departmentName" class="form-label">部署名<span class="ws-required">必須</span></label>
+                            <input id="departmentName"
+                                   type="text"
+                                   class="form-control"
+                                   th:field="*{name}"
+                                   th:classappend="${#fields.hasErrors('name')} ? ' is-invalid'"
+                                   data-field="name">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">部署名を入力してください。</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
+                        <button type="submit" class="btn btn-primary" data-ws-submit>登録</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <div th:each="department : ${departmentListPage.departments()}"
          th:if="${department.isDeleted() == false}"
          class="modal fade"
          th:id="${'deleteDepartmentModal-' + department.id()}"
-         tabindex="-1">
+         tabindex="-1"
+         data-bs-backdrop="static">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5 fw-bold">部署を削除しますか？</h2>
+                    <h2 class="modal-title fs-5 fw-bold">部署の削除</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-2">この部署を削除してよろしいですか？</p>
-                    <p class="mb-2 fw-semibold" th:text="${department.code() + ' / ' + department.name()}">ADMIN / 総務部</p>
+                    <p class="mb-2 ws-num" th:text="${department.code() + ' / ' + department.name()}">ADMIN / 総務部</p>
                     <p th:if="${department.activeUserCount() > 0}"
-                       class="text-danger mb-0"
-                       th:text="${'この部署には未削除ユーザーが ' + department.activeUserCount() + ' 件所属しています。'}">
-                        この部署には未削除ユーザーが 2 件所属しています。
+                       class="mb-0"
+                       th:text="${'所属している人：' + department.activeUserCount() + ' 人。元に戻せません。'}">
+                        この部署には 2 人が所属しています。
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">やめる</button>
-                    <form th:if="${platformAdmin}"
-                          method="post"
-                          th:action="@{/admin/companies/{companyId}/departments/{departmentId}/delete(companyId=${departmentListPage.companyId()},departmentId=${department.id()})}">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-ws-autofocus>やめる</button>
+                    <form method="post"
+                          th:action="@{${listPath + '/' + department.id() + '/delete'}}">
                         <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-danger">削除する</button>
-                    </form>
-                    <form th:unless="${platformAdmin}"
-                          method="post"
-                          th:action="@{/departments/{departmentId}/delete(departmentId=${department.id()})}">
-                        <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-danger">削除する</button>
+                        <button type="submit" class="btn btn-danger">削除</button>
                     </form>
                 </div>
             </div>
         </div>
     </div>
 
-    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3 mt-5">
-        <div id="department-list-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
-            <div class="d-flex">
-                <div class="toast-body" th:text="${message}">
-                    部署を登録しました。
-                </div>
-                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
-            </div>
-        </div>
-    </div>
+    <div th:replace="~{layout :: toast(${message})}"></div>
 </main>
 </div>
 
 <footer th:replace="~{layout :: footer}"></footer>
-<script th:if="${message}">
-    document.addEventListener('DOMContentLoaded', () => {
-        const toastElement = document.getElementById('department-list-toast');
-        if (toastElement) {
-            bootstrap.Toast.getOrCreateInstance(toastElement).show();
-        }
-    });
-</script>
 </body>
 </html>

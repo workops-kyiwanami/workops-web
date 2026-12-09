@@ -3,6 +3,7 @@ package com.example.workops.asset.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
@@ -45,12 +47,16 @@ class AssetControllerTests {
     when(assetQueryService.findStatusOptions())
         .thenReturn(List.of(assetStatusOption("ACTIVE", "有効")));
 
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/assets");
+    request.setQueryString("keyword=AST");
+    ExtendedModelMap model = new ExtendedModelMap();
+
     String view =
-        controller.list(
-            new AssetSearchForm("AST", "ノートPC", 1L, 2L, "ACTIVE"), new ExtendedModelMap());
+        controller.list(new AssetSearchForm("AST", "ノートPC", 1L, 2L, "ACTIVE"), request, model);
 
     assertThat(view).isEqualTo("asset/list");
-    assertThat((ExtendedModelMap) new ExtendedModelMap()).isNotNull();
+    // 一覧の行で状態を変えたあと、同じ絞り込みの一覧に戻るためのパス
+    assertThat(model.asMap()).containsEntry("listPath", "/assets?keyword=AST");
     verify(assetQueryService).findList(new AssetSearchForm("AST", "ノートPC", 1L, 2L, "ACTIVE"));
   }
 
@@ -58,8 +64,6 @@ class AssetControllerTests {
   void newFormPreparesEmptyFormAndModel() {
     when(assetQueryService.findAssetCategoryOptions()).thenReturn(List.of(assetCategoryOption()));
     when(assetQueryService.findDepartmentOptions()).thenReturn(List.of(assetDepartmentOption()));
-    when(assetQueryService.findStatusOptions())
-        .thenReturn(List.of(assetStatusOption("ACTIVE", "有効")));
     ExtendedModelMap model = new ExtendedModelMap();
 
     String view = controller.newForm(model);
@@ -68,7 +72,8 @@ class AssetControllerTests {
     assertThat(model.asMap())
         .containsEntry("assetForm", AssetForm.empty())
         .containsEntry("edit", false)
-        .containsEntry("assetId", null);
+        .containsEntry("assetId", null)
+        .doesNotContainKey("statusOptions");
   }
 
   @Test
@@ -78,8 +83,6 @@ class AssetControllerTests {
     bindingResult.rejectValue("name", "required", "入力必須です");
     when(assetQueryService.findAssetCategoryOptions()).thenReturn(List.of(assetCategoryOption()));
     when(assetQueryService.findDepartmentOptions()).thenReturn(List.of(assetDepartmentOption()));
-    when(assetQueryService.findStatusOptions())
-        .thenReturn(List.of(assetStatusOption("ACTIVE", "有効")));
 
     String view =
         controller.create(
@@ -143,10 +146,22 @@ class AssetControllerTests {
     when(assetQueryService.canEditAsset(detail)).thenReturn(true);
     when(assetQueryService.canChangeStatus(detail)).thenReturn(true);
     when(assetQueryService.canDeleteAsset(detail)).thenReturn(false);
+    when(assetQueryService.findStatusOptions())
+        .thenReturn(
+            List.of(assetStatusOption("ACTIVE", "有効"), assetStatusOption("INACTIVE", "無効")));
+    ExtendedModelMap model = new ExtendedModelMap();
 
-    String view = controller.detail(10L, new ExtendedModelMap());
+    String view = controller.detail(10L, model);
 
     assertThat(view).isEqualTo("asset/detail");
+    assertThat(model.asMap())
+        .containsEntry("asset", detail)
+        .containsEntry("canEdit", true)
+        .containsEntry("canChangeStatus", true)
+        .containsEntry("canDelete", false)
+        .containsEntry(
+            "statusOptions",
+            List.of(assetStatusOption("ACTIVE", "有効"), assetStatusOption("INACTIVE", "無効")));
   }
 
   @Test
@@ -154,8 +169,6 @@ class AssetControllerTests {
     when(assetCommandService.findAssetForEdit(10L)).thenReturn(assetDetail(10L));
     when(assetQueryService.findAssetCategoryOptions()).thenReturn(List.of(assetCategoryOption()));
     when(assetQueryService.findDepartmentOptions()).thenReturn(List.of(assetDepartmentOption()));
-    when(assetQueryService.findStatusOptions())
-        .thenReturn(List.of(assetStatusOption("ACTIVE", "有効")));
 
     String view = controller.editForm(10L, new ExtendedModelMap());
 
@@ -172,8 +185,6 @@ class AssetControllerTests {
     when(assetCommandService.findAssetForEdit(10L)).thenReturn(detail);
     when(assetQueryService.findAssetCategoryOptions()).thenReturn(List.of(assetCategoryOption()));
     when(assetQueryService.findDepartmentOptions()).thenReturn(List.of(assetDepartmentOption()));
-    when(assetQueryService.findStatusOptions())
-        .thenReturn(List.of(assetStatusOption("ACTIVE", "有効")));
 
     String view =
         controller.update(
@@ -213,56 +224,59 @@ class AssetControllerTests {
 
     assertThat(view).isEqualTo("redirect:/assets/10");
     assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "資産を更新しました。");
+        .containsEntry("message", "資産を保存しました。");
   }
 
   @Test
-  void statusFormPreparesStatusFormModel() {
-    AssetDetail detail = assetDetail(10L);
-    when(assetCommandService.findAssetForStatusChange(10L)).thenReturn(detail);
-    when(assetQueryService.findStatusOptions())
-        .thenReturn(
-            List.of(assetStatusOption("ACTIVE", "有効"), assetStatusOption("INACTIVE", "無効")));
-
-    String view = controller.statusForm(10L, new ExtendedModelMap());
-
-    assertThat(view).isEqualTo("asset/status-form");
-    verify(assetCommandService).findAssetForStatusChange(10L);
-  }
-
-  @Test
-  void updateStatusShowsFormWhenValidationErrors() {
-    AssetDetail detail = assetDetail(10L);
+  void updateStatusRejectsMissingStatus() {
     AssetStatusForm form = new AssetStatusForm("");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetStatusForm");
-    when(assetQueryService.findStatusOptions())
-        .thenReturn(List.of(assetStatusOption("ACTIVE", "有効")));
-    when(assetCommandService.findAssetForStatusChange(10L)).thenReturn(detail);
     bindingResult.addError(new ObjectError("assetStatusForm", "入力必須です"));
 
-    String view =
-        controller.updateStatus(
-            10L, form, bindingResult, new ExtendedModelMap(), new RedirectAttributesModelMap());
-
-    assertThat(view).isEqualTo("asset/status-form");
-    assertThat(bindingResult.hasErrors()).isTrue();
+    assertThatExceptionOfType(ResponseStatusException.class)
+        .isThrownBy(
+            () ->
+                controller.updateStatus(
+                    10L, form, bindingResult, "", new RedirectAttributesModelMap()));
+    verify(assetCommandService, never()).updateStatus(10L, form);
   }
 
   @Test
-  void updateStatusRedirectsAfterSuccess() {
-    AssetDetail detail = assetDetail(10L);
+  void updateStatusReturnsToDetailAfterSuccess() {
     AssetStatusForm form = new AssetStatusForm("INACTIVE");
     BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetStatusForm");
-    when(assetCommandService.findAssetForStatusChange(10L)).thenReturn(detail);
     RedirectAttributes redirectAttributes = new RedirectAttributesModelMap();
+
+    String view = controller.updateStatus(10L, form, bindingResult, "", redirectAttributes);
+
+    assertThat(view).isEqualTo("redirect:/assets/10");
+    verify(assetCommandService).updateStatus(10L, form);
+    assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
+        .containsEntry("message", "資産の状態を保存しました。");
+  }
+
+  @Test
+  void updateStatusReturnsToFilteredList() {
+    AssetStatusForm form = new AssetStatusForm("INACTIVE");
+    BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetStatusForm");
 
     String view =
         controller.updateStatus(
-            10L, form, bindingResult, new ExtendedModelMap(), redirectAttributes);
+            10L, form, bindingResult, "/assets?keyword=AST", new RedirectAttributesModelMap());
+
+    assertThat(view).isEqualTo("redirect:/assets?keyword=AST");
+  }
+
+  @Test
+  void updateStatusIgnoresReturnToOutsideAssets() {
+    AssetStatusForm form = new AssetStatusForm("INACTIVE");
+    BindingResult bindingResult = new BeanPropertyBindingResult(form, "assetStatusForm");
+
+    String view =
+        controller.updateStatus(
+            10L, form, bindingResult, "https://example.com/", new RedirectAttributesModelMap());
 
     assertThat(view).isEqualTo("redirect:/assets/10");
-    assertThat(new java.util.HashMap<String, Object>(redirectAttributes.getFlashAttributes()))
-        .containsEntry("message", "資産ステータスを変更しました。");
   }
 
   @Test

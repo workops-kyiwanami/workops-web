@@ -28,7 +28,6 @@ import com.example.workops.common.security.PermissionSetContext;
 import java.lang.reflect.RecordComponent;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -117,13 +116,10 @@ class CompanyAdminServiceTests {
         .thenReturn(List.of(new CompanyDataCount("資産", 3L), new CompanyDataCount("資産分類", 6L)));
 
     List<CompanyDataCount> counts = companyAdminService.findCompanyDataCounts(1L);
-    Map<Long, List<CompanyDataCount>> countsByCompany =
-        companyAdminService.findCompanyDataCounts(List.of(companyListItem()));
 
     assertThat(counts)
         .extracting(CompanyDataCount::label)
         .containsExactly("申請", "申請種別", "資産", "資産分類");
-    assertThat(countsByCompany).containsEntry(1L, counts);
     assertThat(CompanyDataCount.format(counts))
         .isEqualTo("申請 2 件、申請種別 3 件、資産 3 件、資産分類 6 件");
   }
@@ -286,7 +282,7 @@ class CompanyAdminServiceTests {
     when(companyAdminMapper.findLastInsertId()).thenReturn(CREATED_COMPANY_ID);
     when(userAdminService.createInitialTenantManager(
             CREATED_COMPANY_ID, "initial-manager", "初期 管理者", "initial-manager@example.local"))
-        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailは既に使用されています。"));
+        .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "メールアドレスは既に使用されています。"));
 
     assertThatThrownBy(() -> companyAdminService.create(companyForm()))
         .isInstanceOfSatisfying(

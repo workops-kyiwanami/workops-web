@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('会社登録')}"></head>
+<head th:replace="~{layout :: head('会社の登録')}"></head>
 <body class="bg-body-tertiary d-flex flex-column min-vh-100">
 <header th:replace="~{layout :: header('admin')}"></header>
 
@@ -10,122 +10,105 @@
     <nav aria-label="パンくず">
         <ol class="breadcrumb mb-2">
             <li class="breadcrumb-item"><a th:href="@{/admin/companies}">会社</a></li>
-            <li class="breadcrumb-item active" aria-current="page">会社登録</li>
+            <li class="breadcrumb-item active" aria-current="page">会社の登録</li>
         </ol>
     </nav>
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <h1 class="fs-4 fw-bold mb-0">会社登録</h1>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="fs-4 fw-bold mb-0">会社の登録</h1>
     </div>
-    <p class="text-body-secondary mb-4">会社を作成し、申請種別・資産分類の初期値と初期管理者を登録します。</p>
 
     <section class="card">
         <div class="card-body">
             <form method="post" th:action="@{/admin/companies}" th:object="${companyForm}">
                 <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-                <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
-                    <div th:each="error : ${#fields.globalErrors()}" th:text="${error}">入力内容を確認してください。</div>
-                </div>
-
-                <div class="mb-3">
-                    <label for="code" class="form-label">会社コード<span class="ms-2 small text-body-secondary">必須</span></label>
-                    <input id="code"
-                           type="text"
-                           class="form-control"
-                           th:field="*{code}"
-                           th:classappend="${#fields.hasErrors('code')} ? ' is-invalid'">
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">
-                        会社コードを入力してください。
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <label for="name" class="form-label">会社名<span class="ms-2 small text-body-secondary">必須</span></label>
-                    <input id="name"
-                           type="text"
-                           class="form-control"
-                           th:field="*{name}"
-                           th:classappend="${#fields.hasErrors('name')} ? ' is-invalid'">
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">
-                        会社名を入力してください。
-                    </div>
-                </div>
-
-                <fieldset class="border rounded p-3 mb-4">
-                    <legend class="float-none w-auto px-2 fs-6">初期TENANT_MANAGER</legend>
-
-                    <div class="mb-3">
-                        <label for="initialTenantManagerUsername" class="form-label">ユーザー名<span class="ms-2 small text-body-secondary">必須</span></label>
-                        <input id="initialTenantManagerUsername"
-                               type="text"
-                               class="form-control"
-                               th:field="*{initialTenantManagerUsername}"
-                               th:classappend="${#fields.hasErrors('initialTenantManagerUsername')} ? ' is-invalid'">
-                        <div class="invalid-feedback"
-                             th:if="${#fields.hasErrors('initialTenantManagerUsername')}"
-                             th:errors="*{initialTenantManagerUsername}">
-                            初期管理者のユーザー名を入力してください。
-                        </div>
+                <div class="ws-form">
+                    <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                        <div th:each="error : ${#fields.globalErrors()}" th:text="${error}">入力内容を確認してください。</div>
                     </div>
 
                     <div class="mb-3">
-                        <label for="initialTenantManagerName" class="form-label">表示名<span class="ms-2 small text-body-secondary">必須</span></label>
-                        <input id="initialTenantManagerName"
+                        <label for="name" class="form-label">会社名<span class="ws-required">必須</span></label>
+                        <input id="name"
                                type="text"
                                class="form-control"
-                               th:field="*{initialTenantManagerName}"
-                               th:classappend="${#fields.hasErrors('initialTenantManagerName')} ? ' is-invalid'">
-                        <div class="invalid-feedback"
-                             th:if="${#fields.hasErrors('initialTenantManagerName')}"
-                             th:errors="*{initialTenantManagerName}">
-                            初期管理者の表示名を入力してください。
+                               th:field="*{name}"
+                               th:classappend="${#fields.hasErrors('name')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">
+                            会社名を入力してください。
                         </div>
                     </div>
 
-                    <div class="mb-0">
-                        <label for="initialTenantManagerEmail" class="form-label">email<span class="ms-2 small text-body-secondary">必須</span></label>
-                        <input id="initialTenantManagerEmail"
-                               type="email"
-                               class="form-control"
-                               th:field="*{initialTenantManagerEmail}"
-                               th:classappend="${#fields.hasErrors('initialTenantManagerEmail')} ? ' is-invalid'">
-                        <div class="invalid-feedback"
-                             th:if="${#fields.hasErrors('initialTenantManagerEmail')}"
-                             th:errors="*{initialTenantManagerEmail}">
-                            初期管理者のemailを入力してください。
+                    <div class="mb-4">
+                        <label for="code" class="form-label">会社コード<span class="ws-required">必須</span></label>
+                        <input id="code"
+                               type="text"
+                               class="form-control ws-num"
+                               placeholder="KTHM_PRECISION"
+                               th:field="*{code}"
+                               th:classappend="${#fields.hasErrors('code')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">
+                            会社コードを入力してください。
                         </div>
                     </div>
-                </fieldset>
+
+                    <fieldset class="mb-4">
+                        <legend class="form-label fw-bold">最初のテナント管理者</legend>
+
+                        <div class="mb-3">
+                            <label for="initialTenantManagerUsername" class="form-label">ユーザー名<span class="ws-required">必須</span></label>
+                            <input id="initialTenantManagerUsername"
+                                   type="text"
+                                   class="form-control"
+                                   th:field="*{initialTenantManagerUsername}"
+                                   th:classappend="${#fields.hasErrors('initialTenantManagerUsername')} ? ' is-invalid'">
+                            <div class="invalid-feedback"
+                                 th:if="${#fields.hasErrors('initialTenantManagerUsername')}"
+                                 th:errors="*{initialTenantManagerUsername}">
+                                ユーザー名を入力してください。
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="initialTenantManagerName" class="form-label">表示名<span class="ws-required">必須</span></label>
+                            <input id="initialTenantManagerName"
+                                   type="text"
+                                   class="form-control"
+                                   th:field="*{initialTenantManagerName}"
+                                   th:classappend="${#fields.hasErrors('initialTenantManagerName')} ? ' is-invalid'">
+                            <div class="invalid-feedback"
+                                 th:if="${#fields.hasErrors('initialTenantManagerName')}"
+                                 th:errors="*{initialTenantManagerName}">
+                                表示名を入力してください。
+                            </div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label for="initialTenantManagerEmail" class="form-label">メールアドレス<span class="ws-required">必須</span></label>
+                            <input id="initialTenantManagerEmail"
+                                   type="email"
+                                   class="form-control"
+                                   th:field="*{initialTenantManagerEmail}"
+                                   th:classappend="${#fields.hasErrors('initialTenantManagerEmail')} ? ' is-invalid'">
+                            <div class="invalid-feedback"
+                                 th:if="${#fields.hasErrors('initialTenantManagerEmail')}"
+                                 th:errors="*{initialTenantManagerEmail}">
+                                メールアドレスを入力してください。
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
 
                 <div class="d-flex justify-content-end gap-2 border-top pt-3">
-                    <a class="btn btn-outline-secondary" th:href="@{/}">やめる</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/admin/companies}">やめる</a>
                     <button type="submit" class="btn btn-primary">登録</button>
                 </div>
             </form>
         </div>
     </section>
-
-    <div th:if="${message}" class="toast-container position-fixed top-0 end-0 p-3 mt-5">
-        <div id="company-create-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
-            <div class="d-flex">
-                <div class="toast-body" th:text="${message}">
-                    会社を登録しました。
-                </div>
-                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="閉じる"></button>
-            </div>
-        </div>
-    </div>
 </main>
 </div>
 
 <footer th:replace="~{layout :: footer}"></footer>
-<script>
-    (() => {
-        const toastElement = document.getElementById('company-create-toast');
-        if (toastElement) {
-            bootstrap.Toast.getOrCreateInstance(toastElement).show();
-        }
-    })();
-</script>
 </body>
 </html>

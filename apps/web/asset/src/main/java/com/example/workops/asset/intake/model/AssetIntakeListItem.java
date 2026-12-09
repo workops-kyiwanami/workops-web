@@ -2,7 +2,7 @@ package com.example.workops.asset.intake.model;
 
 import java.time.LocalDateTime;
 
-/** 受け入れ待ちの資産の候補。 */
+/** 資産登録待ちの資産の候補。 */
 public record AssetIntakeListItem(
     Long id,
     String itemName,

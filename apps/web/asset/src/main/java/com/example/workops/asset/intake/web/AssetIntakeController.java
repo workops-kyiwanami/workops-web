@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** 購買から届いた資産の候補（受け入れ待ち）を確定するController。 */
+/** 購買から届いた資産の候補（資産登録待ち）を確定するController。 */
 @Controller
 public class AssetIntakeController {
 

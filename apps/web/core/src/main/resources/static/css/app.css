@@ -230,3 +230,106 @@ h2,
 h1 {
   line-height: 34px;
 }
+
+/* 状態バッジ：高さ24px・文字12px（デザインシステムの StatusBadge） */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+/* 件数：色を使わず、muted-foreground の12px等幅で添える（デザインシステムの ws-count） */
+.ws-count {
+  font-family: "BIZ UDGothic", "BIZ UDPGothic", ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--bs-secondary-color);
+}
+
+/* 行の操作：背景と枠のない小ボタン（デザインシステムの ghost） */
+.btn-ghost {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+}
+
+/* 表：本文14px。行全体は押せないため、行にホバーの背景を付けず、リンクにポインターを乗せたときだけ下線を出す。
+   縦罫は引かず、数字の列は右寄せと等幅で桁をそろえる */
+.table {
+  font-size: 14px;
+}
+.table a {
+  text-decoration: none;
+}
+.table a:hover {
+  text-decoration: underline;
+}
+
+/* フォーム：最大488pxの1列（デザインシステムの TextField） */
+.ws-form {
+  max-width: 488px;
+}
+/* fieldset の legend を本文の大きさにそろえる（Bootstrap の既定は大きい） */
+legend.form-label {
+  font-size: 14px;
+}
+
+/* 詳細の項目名：固定幅にして、値が画面幅に比例して離れないようにする */
+.ws-detail {
+  display: grid;
+  grid-template-columns: 10em 1fr;
+  gap: 8px 16px;
+  margin-bottom: 0;
+}
+.ws-detail > dt {
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+.ws-detail > dd {
+  margin-bottom: 0;
+}
+
+/* 改行を残して表示する長文（申請内容・備考） */
+.ws-multiline {
+  white-space: pre-wrap;
+}
+
+/* 注意の帯：文字は墨色、色は左の線だけ（デザインシステムの Alert） */
+.alert-warning {
+  --bs-alert-color: var(--bs-body-color);
+  --bs-alert-bg: var(--bs-warning-bg-subtle);
+  --bs-alert-border-color: var(--bs-warning-bg-subtle);
+}
+
+/* 差戻しの印：warning の12px太字、背景なし */
+.ws-remanded {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bs-warning-text-emphasis);
+}
+
+/* 押せるものは指の形のカーソルにする（Bootstrap はボタンだけが指の形のため、選択欄・チェックボックス・ラジオにも付ける） */
+.form-select:not(:disabled),
+.form-check-input:not(:disabled),
+.form-check-input:not(:disabled) + .form-check-label {
+  cursor: pointer;
+}
+
+/* 必須の印。ラベルの右に、薄い赤の地に赤の文字の小さなチップで出す */
+.ws-required {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  vertical-align: 0.0625rem;
+}

@@ -65,22 +65,6 @@ public class AssetCommandService {
   }
 
   /**
-   * ステータス変更画面用に現在ユーザーの会社内の資産を取得する。
-   *
-   * @param id 資産ID
-   * @return ステータス変更対象の資産詳細
-   * @throws ResponseStatusException 対象資産が存在しない、または他社資産の場合
-   */
-  @Transactional(readOnly = true)
-  @PreAuthorize("hasAnyAuthority('ASSET_EDITOR','ASSET_MANAGER')")
-  public AssetDetail findAssetForStatusChange(Long id) {
-    LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
-    return assetMapper
-        .findDetailByIdAndCompanyId(id, currentUser.companyId())
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "資産が見つかりません。"));
-  }
-
-  /**
    * 現在ユーザーの会社に資産を登録する。
    *
    * @param assetForm 入力済みの資産フォーム

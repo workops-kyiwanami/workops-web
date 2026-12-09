@@ -13,7 +13,7 @@ public record AssetForm(
         String name,
     @NotNull(message = "資産分類を選択してください。") Long assetCategoryId,
     Long departmentId,
-    @NotBlank(message = "資産ステータスを選択してください。") String statusCode,
+    @NotBlank(message = "状態を選択してください。") String statusCode,
     @Size(max = 1000, message = "備考は1000文字以内で入力してください。") String note) {
 
   public static AssetForm empty() {

@@ -13,9 +13,7 @@ import com.example.workops.common.logging.OperationLogger;
 import com.example.workops.common.security.CurrentUserProvider;
 import com.example.workops.common.security.LoginUserContext;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -98,22 +96,6 @@ public class CompanyAdminService {
     return orderedTenantInitializationServices().stream()
         .flatMap(tenantInitializationService -> tenantInitializationService.countByCompanyId(companyId).stream())
         .toList();
-  }
-
-  /**
-   * 会社一覧の各会社について、業務データの件数を取得する。
-   *
-   * @param companies 会社一覧
-   * @return 会社IDをキーにした件数の一覧。会社一覧と同じ順に並ぶ
-   */
-  @Transactional(readOnly = true)
-  @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public Map<Long, List<CompanyDataCount>> findCompanyDataCounts(List<CompanyListItem> companies) {
-    Map<Long, List<CompanyDataCount>> counts = new LinkedHashMap<>();
-    for (CompanyListItem company : companies) {
-      counts.put(company.id(), findCompanyDataCounts(company.id()));
-    }
-    return counts;
   }
 
   /**

@@ -2,7 +2,6 @@ package com.example.workops.request.type.web;
 
 import com.example.workops.request.type.form.RequestTypeForm;
 import com.example.workops.request.type.form.RequestTypeSearchForm;
-import com.example.workops.request.type.model.RequestTypeDetail;
 import com.example.workops.request.type.service.RequestTypeService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,9 +14,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** 申請種別マスタ管理画面を表示するController。 */
+/**
+ * 申請種別の一覧と、一覧の上のダイアログで行う登録・編集・削除・復活を扱うController。
+ *
+ * <p>入力に誤りがあったときは、一覧を表示し直し、ダイアログを開いた状態で返す（デザインシステムの「入力用のダイアログ」）。
+ */
 @Controller
 public class RequestTypeController {
+
+  private static final String LIST_VIEW = "request/type/request-type-list";
 
   private final RequestTypeService requestTypeService;
 
@@ -31,17 +36,8 @@ public class RequestTypeController {
       @ModelAttribute("requestTypeSearchForm")
           RequestTypeSearchForm requestTypeSearchForm,
       Model model) {
-    model.addAttribute(
-        "requestTypes", requestTypeService.findList(requestTypeSearchForm));
-    return "request/type/request-type-list";
-  }
-
-  @GetMapping("/masters/request-types/new")
-  @PreAuthorize("hasAuthority('REQUEST_MANAGER')")
-  public String newForm(Model model) {
-    model.addAttribute("requestTypeForm", RequestTypeForm.empty());
-    prepareFormModel(model, false, null);
-    return "request/type/request-type-form";
+    prepareListModel(model, requestTypeSearchForm, RequestTypeForm.empty(), null, null);
+    return LIST_VIEW;
   }
 
   @PostMapping("/masters/request-types")
@@ -51,28 +47,18 @@ public class RequestTypeController {
       BindingResult bindingResult,
       Model model,
       RedirectAttributes redirectAttributes) {
-    if (bindingResult.hasErrors()) {
-      prepareFormModel(model, false, null);
-      return "request/type/request-type-form";
-    }
-    if (requestTypeService.isDuplicateCodeForCreate(requestTypeForm.code())) {
+    if (!bindingResult.hasErrors()
+        && requestTypeService.isDuplicateCodeForCreate(requestTypeForm.code())) {
       bindingResult.rejectValue("code", "duplicate", "申請種別コードは既に使用されています。");
-      prepareFormModel(model, false, null);
-      return "request/type/request-type-form";
+    }
+    if (bindingResult.hasErrors()) {
+      prepareListModel(model, new RequestTypeSearchForm(false), requestTypeForm, "create", null);
+      return LIST_VIEW;
     }
 
     requestTypeService.create(requestTypeForm);
     redirectAttributes.addFlashAttribute("message", "申請種別を登録しました。");
     return "redirect:/masters/request-types";
-  }
-
-  @GetMapping("/masters/request-types/{id}/edit")
-  @PreAuthorize("hasAuthority('REQUEST_MANAGER')")
-  public String editForm(@PathVariable Long id, Model model) {
-    RequestTypeDetail requestType = requestTypeService.findForEdit(id);
-    model.addAttribute("requestTypeForm", RequestTypeForm.from(requestType));
-    prepareFormModel(model, true, id);
-    return "request/type/request-type-form";
   }
 
   @PostMapping("/masters/request-types/{id}")
@@ -85,12 +71,12 @@ public class RequestTypeController {
       RedirectAttributes redirectAttributes) {
     requestTypeService.findForEdit(id);
     if (bindingResult.hasErrors()) {
-      prepareFormModel(model, true, id);
-      return "request/type/request-type-form";
+      prepareListModel(model, new RequestTypeSearchForm(false), requestTypeForm, "edit", id);
+      return LIST_VIEW;
     }
 
     requestTypeService.update(id, requestTypeForm);
-    redirectAttributes.addFlashAttribute("message", "申請種別を更新しました。");
+    redirectAttributes.addFlashAttribute("message", "申請種別を保存しました。");
     return "redirect:/masters/request-types";
   }
 
@@ -110,8 +96,24 @@ public class RequestTypeController {
     return "redirect:/masters/request-types";
   }
 
-  private void prepareFormModel(Model model, boolean edit, Long requestTypeId) {
-    model.addAttribute("edit", edit);
+  /**
+   * 一覧の表示に使う値を入れる。
+   *
+   * @param dialogMode 開いた状態で返すダイアログ（create・edit）。開かないときは null
+   * @param requestTypeId 編集のダイアログで開く申請種別。登録・開かないときは null
+   */
+  private void prepareListModel(
+      Model model,
+      RequestTypeSearchForm requestTypeSearchForm,
+      RequestTypeForm requestTypeForm,
+      String dialogMode,
+      Long requestTypeId) {
+    if (!model.containsAttribute("requestTypeSearchForm")) {
+      model.addAttribute("requestTypeSearchForm", requestTypeSearchForm);
+    }
+    model.addAttribute("requestTypes", requestTypeService.findList(requestTypeSearchForm));
+    model.addAttribute("requestTypeForm", requestTypeForm);
+    model.addAttribute("dialogMode", dialogMode);
     model.addAttribute("requestTypeId", requestTypeId);
   }
 }

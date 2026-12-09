@@ -8,9 +8,9 @@ package com.example.workops.common.web;
 public interface NavigationCountProvider {
 
   /**
-   * 現在ユーザーの会社で、確定を待っている受け入れ待ちの件数を返す。資産編集者以上のときだけ呼ばれる。
+   * 現在ユーザーの会社で、確定を待っている資産登録待ちの件数を返す。資産編集者以上のときだけ呼ばれる。
    *
-   * @return 受け入れ待ちの件数
+   * @return 資産登録待ちの件数
    */
   long countPendingAssetIntakes();
 }

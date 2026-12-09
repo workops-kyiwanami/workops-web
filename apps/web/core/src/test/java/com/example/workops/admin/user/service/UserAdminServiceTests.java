@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.example.workops.admin.user.form.UserEditForm;
 import com.example.workops.admin.user.form.UserForm;
 import com.example.workops.admin.user.mapper.UserAdminMapper;
+import com.example.workops.admin.user.model.CompanySelectOption;
 import com.example.workops.admin.user.model.UserEditTarget;
 import com.example.workops.admin.user.model.UserListItem;
 import com.example.workops.common.security.CurrentUserProvider;
@@ -63,17 +64,62 @@ class UserAdminServiceTests {
   }
 
   @Test
-  void platformAdminCanFindAllUsers() {
+  void platformAdminCanFindOnlyOperatorUsers() {
     signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
     UserListItem platformUser =
         userListItem(PLATFORM_USER_ID, "platform-admin", "PLATFORM", "WorkOps");
     UserListItem tenantUser = userListItem(MANAGER_USER_ID, "kthm-manager", "TENANT", "北浜精密機器株式会社");
     when(userAdminMapper.findPlatformUsers()).thenReturn(List.of(platformUser, tenantUser));
 
-    List<UserListItem> result = userAdminService.findPlatformUsers();
+    List<UserListItem> result = userAdminService.findOperatorUsers();
 
-    assertThat(result).containsExactly(platformUser, tenantUser);
+    assertThat(result).containsExactly(platformUser);
     verify(userAdminMapper).findPlatformUsers();
+  }
+
+  @Test
+  void platformAdminCanFindCompanyUsers() {
+    signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
+    UserListItem tenantUser = userListItem(MANAGER_USER_ID, "kthm-manager", "TENANT", "北浜精密機器株式会社");
+    when(userAdminMapper.findTenantUsersByCompanyId(COMPANY_ID)).thenReturn(List.of(tenantUser));
+
+    List<UserListItem> result = userAdminService.findCompanyUsers(COMPANY_ID);
+
+    assertThat(result).containsExactly(tenantUser);
+    verify(userAdminMapper).findTenantUsersByCompanyId(COMPANY_ID);
+  }
+
+  @Test
+  void platformAdminCanFindActiveCompany() {
+    signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
+    CompanySelectOption company = new CompanySelectOption(COMPANY_ID, "KTHM", "北浜精密機器株式会社");
+    when(userAdminMapper.findActiveCompanies())
+        .thenReturn(List.of(new CompanySelectOption(99L, "OTHER", "他社"), company));
+
+    assertThat(userAdminService.findActiveCompany(COMPANY_ID)).isEqualTo(company);
+  }
+
+  @Test
+  void findActiveCompanyReturnsNotFoundForMissingCompany() {
+    signIn(PLATFORM_USER_ID, null, "PLATFORM", permission("PLATFORM_ADMIN", "WorkOps管理者"));
+    when(userAdminMapper.findActiveCompanies()).thenReturn(List.of());
+
+    assertThatThrownBy(() -> userAdminService.findActiveCompany(COMPANY_ID))
+        .isInstanceOfSatisfying(
+            ResponseStatusException.class,
+            exception -> {
+              assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+              assertThat(exception.getReason()).isEqualTo("会社が見つかりません。");
+            });
+  }
+
+  @Test
+  void tenantManagerCannotFindCompanyUsers() {
+    signIn(MANAGER_USER_ID, COMPANY_ID, "TENANT", permission("TENANT_MANAGER", "テナント管理者"));
+
+    assertThatThrownBy(() -> userAdminService.findCompanyUsers(COMPANY_ID))
+        .isInstanceOf(AccessDeniedException.class);
+    verifyNoInteractions(userAdminMapper);
   }
 
   @Test

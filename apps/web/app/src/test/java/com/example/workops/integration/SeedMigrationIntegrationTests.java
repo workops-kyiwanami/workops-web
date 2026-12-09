@@ -37,7 +37,8 @@ class SeedMigrationIntegrationTests extends MapperIntegrationTestBase {
             "V8__insert_request_sample_seed.sql",
             "V10__add_purchase_integration.sql",
             "V11__insert_purchase_masters.sql",
-            "V12__grant_purchase_permission_sets.sql");
+            "V12__grant_purchase_permission_sets.sql",
+            "V13__insert_local_purchase_samples.sql");
   }
 
   @Test

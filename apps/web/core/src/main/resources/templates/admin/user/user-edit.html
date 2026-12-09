@@ -1,120 +1,100 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('ユーザー編集')}"></head>
+<!--/* ユーザー編集。運営のユーザーの権限は WorkOps管理者に決まるため、権限の表を出さない。 */-->
+<head th:replace="~{layout :: head('ユーザーの編集')}"></head>
 <body class="bg-body-tertiary d-flex flex-column min-vh-100">
 <header th:replace="~{layout :: header('admin')}"></header>
 
-<div class="d-md-flex flex-grow-1">
-<nav th:replace="~{layout :: sidenav('admin', 'users')}"></nav>
+<div class="d-md-flex flex-grow-1"
+     th:with="operator=${user.actorType() == 'PLATFORM'},
+              companyUser=${platformAdmin and user.actorType() != 'PLATFORM'}">
+<nav th:replace="~{layout :: sidenav('admin', ${operator} ? 'operators' : (${companyUser} ? 'companies' : 'users'))}"></nav>
 <main class="flex-grow-1 px-4 py-4">
     <nav aria-label="パンくず">
         <ol class="breadcrumb mb-2">
-            <li class="breadcrumb-item"><a th:href="@{${nav.usersPath()}}">ユーザー</a></li>
-            <li class="breadcrumb-item active" aria-current="page">ユーザー編集</li>
+            <th:block th:if="${companyUser}">
+                <li class="breadcrumb-item"><a th:href="@{/admin/companies}">会社</a></li>
+                <li class="breadcrumb-item"><a th:href="@{/admin/companies/{companyId}(companyId=${user.companyId()})}" th:text="${user.companyName()}">北浜精密機器株式会社</a></li>
+            </th:block>
+            <li class="breadcrumb-item"><a th:href="@{${listHref}}" th:text="${operator} ? '運営のユーザー' : 'ユーザー'">ユーザー</a></li>
+            <li class="breadcrumb-item"><a th:href="@{${cancelHref}}" th:text="${user.name()}">北浜 管理者</a></li>
+            <li class="breadcrumb-item active" aria-current="page">編集</li>
         </ol>
     </nav>
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <h1 class="fs-4 fw-bold mb-0">ユーザー編集</h1>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="fs-4 fw-bold mb-0">ユーザーの編集</h1>
     </div>
-    <p class="text-body-secondary mb-4" th:text="${user.username() + ' / ' + user.name()}">
-            kthm-manager / 北浜 管理者
-        </p>
 
     <section class="card">
         <div class="card-body">
             <form method="post" th:action="${formAction}" th:object="${userEditForm}">
                 <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input th:if="${operator}" type="hidden" name="permissionSetCodes[0]" value="PLATFORM_ADMIN">
 
-                <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                <div class="alert alert-danger ws-form" th:if="${#fields.hasGlobalErrors()}">
                     <div th:each="error : ${#fields.globalErrors()}" th:text="${error}">入力内容を確認してください。</div>
                 </div>
 
-                <dl class="row mb-4">
-                    <dt class="col-sm-3 fw-normal text-body-secondary">ユーザー名</dt>
-                    <dd class="col-sm-9" th:text="${user.username()}">kthm-manager</dd>
+                <div class="ws-form">
+                    <dl class="ws-detail mb-4">
+                        <dt>ユーザー名</dt>
+                        <dd class="ws-num" th:text="${user.username()}">kthm-manager</dd>
+                        <dt>所属</dt>
+                        <dd th:text="${operator} ? 'WorkOps の運営' : ${user.companyName()}">北浜精密機器株式会社</dd>
+                    </dl>
 
-                    <dt class="col-sm-3 fw-normal text-body-secondary">利用者区分</dt>
-                    <dd class="col-sm-9" th:text="${user.actorType() == 'PLATFORM'} ? '運営の利用者' : '会社の利用者'">会社の利用者</dd>
-
-                    <dt class="col-sm-3 fw-normal text-body-secondary">会社</dt>
-                    <dd class="col-sm-9" th:text="${user.companyName()}">北浜精密機器株式会社</dd>
-
-                    <dt class="col-sm-3 fw-normal text-body-secondary">cognito_sub</dt>
-                    <dd class="col-sm-9 font-monospace" th:text="${user.cognitoSub()}">
-                        00000000-0000-0000-0000-000000000003
-                    </dd>
-                </dl>
-
-                <div class="mb-3">
-                    <label for="name" class="form-label">表示名<span class="ms-2 small text-body-secondary">必須</span></label>
-                    <input id="name"
-                           type="text"
-                           class="form-control"
-                           th:field="*{name}"
-                           th:classappend="${#fields.hasErrors('name')} ? ' is-invalid'">
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">
-                        表示名を入力してください。
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label for="email" class="form-label">email<span class="ms-2 small text-body-secondary">必須</span></label>
-                    <input id="email"
-                           type="email"
-                           class="form-control"
-                           th:field="*{email}"
-                           th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'">
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">
-                        emailを入力してください。
-                    </div>
-                </div>
-
-                <div class="mb-3" th:if="${user.actorType() == 'TENANT'}">
-                    <label for="departmentId" class="form-label">所属部署</label>
-                    <select id="departmentId"
-                            class="form-select"
-                            th:field="*{departmentId}"
-                            th:classappend="${#fields.hasErrors('departmentId')} ? ' is-invalid'">
-                        <option value="">未設定</option>
-                        <option th:each="department : ${departments}"
-                                th:value="${department.id()}"
-                                th:text="${department.name()}">
-                            総務部
-                        </option>
-                    </select>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('departmentId')}" th:errors="*{departmentId}">
-                        所属部署が見つかりません。
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <fieldset th:classappend="${#fields.hasErrors('permissionSetCodes')} ? ' is-invalid'">
-                        <legend class="form-label">権限セット</legend>
-                        <div class="border rounded p-3">
-                            <div class="form-check" th:each="permissionSet : ${permissionSets}">
-                                <input class="form-check-input"
-                                       type="checkbox"
-                                       th:field="*{permissionSetCodes}"
-                                       th:value="${permissionSet.code()}"
-                                       th:id="${'permission-' + permissionSet.code()}">
-                                <label class="form-check-label"
-                                       th:for="${'permission-' + permissionSet.code()}"
-                                       th:text="${permissionSet.name()}">
-                                    テナント管理者
-                                </label>
-                            </div>
+                    <div class="mb-3">
+                        <label for="name" class="form-label">表示名<span class="ws-required">必須</span></label>
+                        <input id="name"
+                               type="text"
+                               class="form-control"
+                               th:field="*{name}"
+                               th:classappend="${#fields.hasErrors('name')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">
+                            表示名を入力してください。
                         </div>
-                    </fieldset>
-                    <div class="text-danger small mt-1"
-                         th:if="${#fields.hasErrors('permissionSetCodes')}"
-                         th:errors="*{permissionSetCodes}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">メールアドレス<span class="ws-required">必須</span></label>
+                        <input id="email"
+                               type="email"
+                               class="form-control"
+                               th:field="*{email}"
+                               th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">
+                            メールアドレスを入力してください。
+                        </div>
+                    </div>
+
+                    <div class="mb-4" th:unless="${operator}">
+                        <label for="departmentId" class="form-label">所属部署</label>
+                        <select id="departmentId"
+                                class="form-select"
+                                th:field="*{departmentId}"
+                                th:classappend="${#fields.hasErrors('departmentId')} ? ' is-invalid'">
+                            <option value="">選択してください</option>
+                            <option th:each="department : ${departments}"
+                                    th:value="${department.id()}"
+                                    th:text="${department.name()}">総務部</option>
+                        </select>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('departmentId')}" th:errors="*{departmentId}">
+                            選んだ所属部署は使えません。ほかの部署を選択してください。
+                        </div>
+                    </div>
+                </div>
+
+                <fieldset class="mb-4" th:unless="${operator}">
+                    <legend class="form-label">権限セット</legend>
+                    <div th:replace="~{admin/user/permission-matrix :: matrix(${userEditForm.permissionSetCodes()}, true)}"></div>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('permissionSetCodes')}" th:errors="*{permissionSetCodes}">
                         権限セットを選択してください。
                     </div>
-                </div>
+                </fieldset>
 
                 <div class="d-flex justify-content-end gap-2 border-top pt-3">
-                    <a class="btn btn-outline-secondary" th:href="${cancelHref}">やめる</a>
-                    <button type="submit" class="btn btn-primary">更新</button>
+                    <a class="btn btn-outline-secondary" th:href="@{${cancelHref}}">やめる</a>
+                    <button type="submit" class="btn btn-primary">保存</button>
                 </div>
             </form>
         </div>

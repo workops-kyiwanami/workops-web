@@ -76,30 +76,6 @@ public class DepartmentAdminService {
   }
 
   /**
-   * PLATFORM_ADMIN向けの部署登録フォーム表示に必要な会社情報を取得する。
-   *
-   * @param companyId 会社ID
-   * @return 部署一覧を含まない部署ページ情報
-   */
-  @Transactional(readOnly = true)
-  @PreAuthorize("hasAuthority('PLATFORM_ADMIN')")
-  public DepartmentListPage findPlatformDepartmentFormPage(Long companyId) {
-    return findDepartmentListPage(companyId, new DepartmentSearchForm(false), false);
-  }
-
-  /**
-   * TENANT_MANAGER向けの部署登録フォーム表示に必要な自社情報を取得する。
-   *
-   * @return 部署一覧を含まない自社部署ページ情報
-   */
-  @Transactional(readOnly = true)
-  @PreAuthorize("hasAuthority('TENANT_MANAGER')")
-  public DepartmentListPage findTenantDepartmentFormPage() {
-    LoginUserContext currentUser = currentUserProvider.requireCurrentUser();
-    return findDepartmentListPage(currentUser.companyId(), new DepartmentSearchForm(false), false);
-  }
-
-  /**
    * PLATFORM_ADMINが指定会社の未削除部署を編集対象として取得する。
    *
    * @param companyId 会社ID

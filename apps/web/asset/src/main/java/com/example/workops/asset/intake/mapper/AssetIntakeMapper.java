@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 受け入れ待ちの資産の候補のSQLを実行するMapper。 */
+/** 資産登録待ちの資産の候補のSQLを実行するMapper。 */
 @Mapper
 public interface AssetIntakeMapper {
 
